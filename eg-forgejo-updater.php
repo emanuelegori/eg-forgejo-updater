@@ -5,7 +5,7 @@
  * Description: Aggiornamenti automatici per plugin WordPress ospitati su Forgejo. Supporta auto-discovery tramite header e fallback ai tag.
  * Forgejo Plugin URI: https://git.emanuelegori.uno/emanuelegori/eg-forgejo-updater
  * Gitea Plugin URI: https://git.emanuelegori.uno/emanuelegori/eg-forgejo-updater
- * Version:     2.0.0
+ * Version:     2.1.0
  * Author:      Emanuele Gori
  * License:     GPL-2.0-or-later
  * Requires at least: 6.0
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'EG_FU_VERSION', '2.0.0' );
+define( 'EG_FU_VERSION', '2.1.0' );
 define( 'EG_FU_PATH', plugin_dir_path( __FILE__ ) );
 
 require_once EG_FU_PATH . 'includes/class-eg-forgejo-api.php';

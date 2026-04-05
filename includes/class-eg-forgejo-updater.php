@@ -57,8 +57,9 @@ class EG_Forgejo_Updater {
             }
 
             $extra = get_file_data( $file_path, [
-                'forgejo_uri' => 'Forgejo Plugin URI',
-                'gitea_uri'   => 'Gitea Plugin URI',
+                'forgejo_uri'    => 'Forgejo Plugin URI',
+                'gitea_uri'      => 'Gitea Plugin URI',
+                'primary_branch' => 'Primary Branch',
             ] );
 
             $uri = ! empty( $extra['forgejo_uri'] ) ? $extra['forgejo_uri'] : $extra['gitea_uri'];
@@ -74,11 +75,13 @@ class EG_Forgejo_Updater {
             }
 
             $discovered[ $plugin_file ] = [
-                'owner'    => $parsed['owner'],
-                'repo'     => $parsed['repo'],
-                'base_url' => $parsed['base_url'],
-                'name'     => $plugin_data['Name'],
-                'source'   => 'auto',
+                'owner'       => $parsed['owner'],
+                'repo'        => $parsed['repo'],
+                'base_url'    => $parsed['base_url'],
+                'branch'      => ! empty( $extra['primary_branch'] ) ? $extra['primary_branch'] : 'main',
+                'remote_file' => basename( $plugin_file ),
+                'name'        => $plugin_data['Name'],
+                'source'      => 'auto',
             ];
         }
 
@@ -327,8 +330,10 @@ class EG_Forgejo_Updater {
             return $cached;
         }
 
-        $base_url = $this->get_plugin_base_url( $config );
-        $release  = $this->api->get_latest_version( $base_url, $config['owner'], $config['repo'] );
+        $base_url    = $this->get_plugin_base_url( $config );
+        $branch      = $config['branch'] ?? 'main';
+        $remote_file = $config['remote_file'] ?? basename( $plugin_file );
+        $release     = $this->api->get_latest_version( $base_url, $config['owner'], $config['repo'], $branch, $remote_file );
 
         if ( $release ) {
             set_transient( $key, $release, self::CACHE_TTL );

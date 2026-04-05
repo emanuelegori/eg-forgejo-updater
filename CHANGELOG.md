@@ -2,6 +2,15 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.1.0] - 2026-04-05
+
+### Modificato
+- Rilevamento versione remota dal file sorgente sul branch (come Git Updater)
+- Non serve piu creare release o tag: basta aggiornare Version: nel file PHP e fare push
+- Supporto header `Primary Branch` (default: main)
+- Release formali restano come priorita se presenti (hanno changelog e asset)
+- Una sola chiamata API per plugin invece di due (eliminati i 404 su /releases/latest)
+
 ## [2.0.0] - 2026-04-05
 
 ### Aggiunto
