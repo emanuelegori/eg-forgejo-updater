@@ -7,6 +7,7 @@
  * Gitea Plugin URI: https://git.emanuelegori.uno/emanuelegori/eg-forgejo-updater
  * Version:     2.2.1
  * Author:      Emanuele Gori
+ * Author URI:  https://emanuelegori.uno
  * License:     GPL-2.0-or-later
  * Requires at least: 6.0
  * Requires PHP:      8.0
