@@ -4,7 +4,7 @@ Tags: forgejo, updater, git, self-hosted, aggiornamenti
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 8.0
-Stable tag: 1.1.1
+Stable tag: 2.0.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -66,6 +66,13 @@ Andare in Releases > Nuova release nel repository Forgejo. Inserire un tag numer
 Ogni 12 ore automaticamente, oppure immediatamente cliccando "Controlla aggiornamenti ora" nella pagina del plugin.
 
 == Changelog ==
+
+= 2.0.0 =
+* Auto-discovery: rileva plugin con header Forgejo Plugin URI o Gitea Plugin URI
+* Compatibilita completa con header Git Updater
+* Fallback ai tag quando non ci sono release formali
+* FORGEJO_BASE_URL diventa opzionale
+* Colonna sorgente (auto/manuale) nella tabella admin
 
 = 1.1.1 =
 * Fix PHP 8 warning su transient non inizializzato

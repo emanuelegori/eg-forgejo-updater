@@ -30,16 +30,17 @@ eg-forgejo-updater/
 - WordPress 6.0 o superiore
 - PHP 8.0 o superiore (usa typed properties e named arguments)
 - Istanza Forgejo accessibile via HTTPS dall'host WordPress
-- Per ogni plugin da gestire: almeno una **Release con tag** nel relativo repo Forgejo
+- Per ogni plugin da gestire: almeno un **tag** o una **release** nel relativo repo Forgejo
 
 ---
 
 ## Installazione
 
 1. Caricare la cartella `eg-forgejo-updater/` in `wp-content/plugins/`
-2. Aggiungere in `wp-config.php` le costanti di configurazione (vedi sezione dedicata)
+2. Aggiungere `FORGEJO_ACCESS_TOKEN` in `wp-config.php` (necessario per repo privati)
 3. Attivare il plugin da Pannello di controllo > Plugin
-4. Andare in Plugin > Forgejo Updater e aggiungere i plugin da gestire
+4. I plugin con header `Forgejo Plugin URI` o `Gitea Plugin URI` vengono rilevati automaticamente
+5. Per gli altri, andare in Plugin > Forgejo Updater e aggiungerli manualmente
 
 ---
 
@@ -48,25 +49,53 @@ eg-forgejo-updater/
 Aggiungere queste righe **prima** della riga `/* That's all, stop editing! */`:
 
 ```php
-// URL base dell'istanza Forgejo, senza slash finale
-define( 'FORGEJO_BASE_URL', 'https://git.esempio.com' );
-
-// Token di accesso personale (necessario solo per repo privati)
+// Token di accesso personale (necessario per repo privati)
 define( 'FORGEJO_ACCESS_TOKEN', 'il_tuo_token_qui' );
+
+// URL base dell'istanza Forgejo (opzionale dalla v2.0 - ricavato dall'header del plugin)
+define( 'FORGEJO_BASE_URL', 'https://git.esempio.com' );
 ```
-
-### Note sulla costante FORGEJO_BASE_URL
-
-Obbligatoria. Senza di essa il plugin non effettua nessuna chiamata API e rimane silente.
 
 ### Note sulla costante FORGEJO_ACCESS_TOKEN
 
-Opzionale. Va definita solo se si hanno repo privati da gestire. Il token viene usato in due punti:
+Necessaria per repo privati. Il token viene usato in due punti:
 
-1. Nell'header `Authorization: token xxx` delle chiamate all'API REST Forgejo (`/api/v1/repos/.../releases/latest`)
+1. Nell'header `Authorization: token xxx` delle chiamate all'API REST Forgejo
 2. Nell'header `Authorization: token xxx` della richiesta di download del file ZIP durante l'aggiornamento
 
-Il token viene aggiunto **solo** alle richieste il cui URL inizia con `FORGEJO_BASE_URL`, grazie al filtro `http_request_args`. Non viene mai inviato a domini terzi.
+Il token viene aggiunto **solo** alle richieste verso URL Forgejo conosciuti (dalla costante `FORGEJO_BASE_URL` e/o dagli header dei plugin). Non viene mai inviato a domini terzi.
+
+### Note sulla costante FORGEJO_BASE_URL
+
+Opzionale dalla versione 2.0. Se i plugin hanno l'header `Forgejo Plugin URI` con URL completo (es. `https://git.esempio.com/owner/repo`), il base URL viene ricavato automaticamente. Resta utile per i plugin aggiunti manualmente senza header.
+
+## Auto-discovery dei plugin
+
+Dalla versione 2.0 il plugin rileva automaticamente i plugin da gestire leggendo l'header del file PHP principale. Sono supportati due header, compatibili con Git Updater:
+
+```php
+/**
+ * Plugin Name: Il Mio Plugin
+ * Forgejo Plugin URI: https://git.esempio.com/owner/il-mio-plugin
+ */
+```
+
+oppure:
+
+```php
+/**
+ * Plugin Name: Il Mio Plugin
+ * Gitea Plugin URI: https://git.esempio.com/owner/il-mio-plugin
+ */
+```
+
+Se `FORGEJO_BASE_URL` e definita, si puo usare anche il formato breve:
+
+```php
+ * Forgejo Plugin URI: owner/il-mio-plugin
+```
+
+I plugin rilevati automaticamente appaiono nella tabella con sorgente "auto" e non possono essere rimossi dalla lista (basta rimuovere l'header per escluderli).
 
 ### Perché in wp-config.php e non nel database
 

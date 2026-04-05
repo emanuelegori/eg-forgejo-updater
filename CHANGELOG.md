@@ -2,6 +2,21 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.0.0] - 2026-04-05
+
+### Aggiunto
+- Auto-discovery: rileva automaticamente i plugin con header `Forgejo Plugin URI` o `Gitea Plugin URI`
+- Compatibilita con Git Updater: supporta gli stessi header nei plugin
+- Tag fallback: se un repo non ha release formali, usa il tag con versione piu alta
+- Supporto URL completo nell'header del plugin (FORGEJO_BASE_URL diventa opzionale)
+- Colonna "Sorgente" nella tabella (auto/manuale)
+- Token inviato a tutti i base URL Forgejo conosciuti (non solo FORGEJO_BASE_URL)
+
+### Modificato
+- FORGEJO_BASE_URL non e piu obbligatoria (l'URL si ricava dall'header del plugin)
+- L'updater si attiva sempre (non richiede piu FORGEJO_BASE_URL per caricarsi)
+- API refactored: `get_latest_version()` prova releases poi tags automaticamente
+
 ## [1.1.1] - 2026-04-05
 
 ### Corretto

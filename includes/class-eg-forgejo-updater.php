@@ -13,7 +13,7 @@ class EG_Forgejo_Updater {
 
     public function __construct() {
         $this->api     = new EG_Forgejo_API();
-        $this->plugins = get_option( 'eg_forgejo_updater_plugins', [] );
+        $this->plugins = $this->load_plugins();
 
         add_filter( 'site_transient_update_plugins',  [ $this, 'inject_updates' ] );
         add_filter( 'plugins_api',                    [ $this, 'plugin_info' ], 20, 3 );
@@ -21,6 +21,113 @@ class EG_Forgejo_Updater {
         add_filter( 'http_request_args',              [ $this, 'add_auth_header' ], 10, 2 );
         add_filter( 'upgrader_source_selection',      [ $this, 'fix_source_folder' ], 10, 4 );
         add_action( 'upgrader_process_complete',      [ $this, 'clear_cache' ], 10, 2 );
+    }
+
+    /**
+     * Carica plugin da due fonti:
+     * 1. Auto-discovery: header "Forgejo Plugin URI" o "Gitea Plugin URI" nei plugin installati
+     * 2. Registrazione manuale: opzione eg_forgejo_updater_plugins
+     *
+     * I plugin manuali sovrascrivono quelli auto-discovered (in caso di conflitto).
+     */
+    private function load_plugins(): array {
+        $discovered = $this->discover_plugins();
+        $manual     = get_option( 'eg_forgejo_updater_plugins', [] );
+
+        return array_merge( $discovered, $manual );
+    }
+
+    /**
+     * Scansiona tutti i plugin installati cercando header Forgejo/Gitea Plugin URI.
+     * Compatibile con Git Updater: supporta gli stessi header.
+     */
+    private function discover_plugins(): array {
+        if ( ! function_exists( 'get_plugins' ) ) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+
+        $all_plugins = get_plugins();
+        $discovered  = [];
+
+        foreach ( $all_plugins as $plugin_file => $plugin_data ) {
+            $file_path = WP_PLUGIN_DIR . '/' . $plugin_file;
+
+            if ( ! is_readable( $file_path ) ) {
+                continue;
+            }
+
+            $extra = get_file_data( $file_path, [
+                'forgejo_uri' => 'Forgejo Plugin URI',
+                'gitea_uri'   => 'Gitea Plugin URI',
+            ] );
+
+            $uri = ! empty( $extra['forgejo_uri'] ) ? $extra['forgejo_uri'] : $extra['gitea_uri'];
+
+            if ( empty( $uri ) ) {
+                continue;
+            }
+
+            $parsed = $this->parse_repo_uri( $uri );
+
+            if ( ! $parsed ) {
+                continue;
+            }
+
+            $discovered[ $plugin_file ] = [
+                'owner'    => $parsed['owner'],
+                'repo'     => $parsed['repo'],
+                'base_url' => $parsed['base_url'],
+                'name'     => $plugin_data['Name'],
+                'source'   => 'auto',
+            ];
+        }
+
+        return $discovered;
+    }
+
+    /**
+     * Parsa un URI di repo Forgejo/Gitea.
+     * Formati supportati:
+     *   - https://git.esempio.com/owner/repo
+     *   - owner/repo (usa FORGEJO_BASE_URL come base)
+     */
+    private function parse_repo_uri( string $uri ): ?array {
+        $uri = trim( $uri, '/' );
+
+        // URI completo: https://git.esempio.com/owner/repo
+        if ( preg_match( '#^(https?://[^/]+)/([a-zA-Z0-9._-]+)/([a-zA-Z0-9._-]+)$#', $uri, $m ) ) {
+            return [
+                'base_url' => $m[1],
+                'owner'    => $m[2],
+                'repo'     => $m[3],
+            ];
+        }
+
+        // Formato breve: owner/repo (richiede FORGEJO_BASE_URL)
+        if ( preg_match( '#^([a-zA-Z0-9._-]+)/([a-zA-Z0-9._-]+)$#', $uri, $m ) ) {
+            $base = defined( 'FORGEJO_BASE_URL' ) ? rtrim( FORGEJO_BASE_URL, '/' ) : '';
+            if ( empty( $base ) ) {
+                return null;
+            }
+            return [
+                'base_url' => $base,
+                'owner'    => $m[1],
+                'repo'     => $m[2],
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * Restituisce il base_url per un plugin configurato.
+     * Priorita: base_url esplicito nella config > costante FORGEJO_BASE_URL.
+     */
+    private function get_plugin_base_url( array $config ): string {
+        if ( ! empty( $config['base_url'] ) ) {
+            return $config['base_url'];
+        }
+        return defined( 'FORGEJO_BASE_URL' ) ? rtrim( FORGEJO_BASE_URL, '/' ) : '';
     }
 
     /**
@@ -49,7 +156,6 @@ class EG_Forgejo_Updater {
                     'package'     => $release['download_url'],
                 ];
             } else {
-                // Rimuove eventuali update residui se gia aggiornato.
                 unset( $transient->response[ $plugin_file ] );
             }
         }
@@ -104,7 +210,7 @@ class EG_Forgejo_Updater {
         }
 
         $config   = $this->plugins[ $plugin_file ];
-        $base_url = $this->api->get_base_url();
+        $base_url = $this->get_plugin_base_url( $config );
         $repo_url = "{$base_url}/{$config['owner']}/{$config['repo']}";
 
         $meta[] = '<a href="' . esc_url( $repo_url ) . '" target="_blank" rel="noopener noreferrer">'
@@ -115,30 +221,49 @@ class EG_Forgejo_Updater {
     }
 
     /**
-     * Aggiunge il token di autenticazione alle richieste verso l'istanza Forgejo.
-     * Necessario sia per le chiamate API che per il download dei repo privati.
+     * Aggiunge il token di autenticazione alle richieste verso istanze Forgejo conosciute.
      */
     public function add_auth_header( array $args, string $url ): array {
         if ( ! $this->api->has_token() ) {
             return $args;
         }
 
-        $base_url = $this->api->get_base_url();
+        $known_bases = $this->get_known_base_urls();
 
-        if ( ! empty( $base_url ) && strpos( $url, $base_url ) === 0 ) {
-            if ( ! isset( $args['headers'] ) ) {
-                $args['headers'] = [];
+        foreach ( $known_bases as $base ) {
+            if ( ! empty( $base ) && strpos( $url, $base ) === 0 ) {
+                if ( ! isset( $args['headers'] ) ) {
+                    $args['headers'] = [];
+                }
+                $args['headers']['Authorization'] = 'token ' . $this->api->get_token();
+                break;
             }
-            $args['headers']['Authorization'] = 'token ' . $this->api->get_token();
         }
 
         return $args;
     }
 
     /**
+     * Raccoglie tutti i base URL Forgejo conosciuti (dalla costante e dai plugin registrati).
+     */
+    private function get_known_base_urls(): array {
+        $urls = [];
+
+        if ( defined( 'FORGEJO_BASE_URL' ) && ! empty( FORGEJO_BASE_URL ) ) {
+            $urls[] = rtrim( FORGEJO_BASE_URL, '/' );
+        }
+
+        foreach ( $this->plugins as $config ) {
+            if ( ! empty( $config['base_url'] ) ) {
+                $urls[] = $config['base_url'];
+            }
+        }
+
+        return array_unique( $urls );
+    }
+
+    /**
      * Rinomina la cartella estratta dallo zipball al nome corretto del plugin.
-     * Forgejo genera nomi tipo "owner-repo-abc123" che non corrispondono allo slug.
-     * Non viene applicato se si usa un asset caricato manualmente con nome corretto.
      */
     public function fix_source_folder( $source, $remote_source, $upgrader, $hook_extra ) {
         global $wp_filesystem;
@@ -156,7 +281,6 @@ class EG_Forgejo_Updater {
         $plugin_slug    = dirname( $plugin_file );
         $correct_source = trailingslashit( $remote_source ) . $plugin_slug . '/';
 
-        // Se la cartella ha gia il nome corretto non fare nulla.
         if ( $source === $correct_source ) {
             return $source;
         }
@@ -183,7 +307,6 @@ class EG_Forgejo_Updater {
 
     /**
      * Svuota tutta la cache forzando un nuovo controllo immediato.
-     * Chiamato dal pulsante "Controlla aggiornamenti ora" nella pagina admin.
      */
     public static function force_check(): void {
         $plugins = get_option( 'eg_forgejo_updater_plugins', [] );
@@ -204,7 +327,8 @@ class EG_Forgejo_Updater {
             return $cached;
         }
 
-        $release = $this->api->get_latest_release( $config['owner'], $config['repo'] );
+        $base_url = $this->get_plugin_base_url( $config );
+        $release  = $this->api->get_latest_version( $base_url, $config['owner'], $config['repo'] );
 
         if ( $release ) {
             set_transient( $key, $release, self::CACHE_TTL );
@@ -214,8 +338,12 @@ class EG_Forgejo_Updater {
     }
 
     /**
-     * Wrapper per get_plugins() con include del file necessario se non in admin.
+     * Restituisce l'elenco completo dei plugin gestiti (auto + manuali).
      */
+    public function get_managed_plugins(): array {
+        return $this->plugins;
+    }
+
     private function get_all_plugins(): array {
         if ( ! function_exists( 'get_plugins' ) ) {
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
@@ -223,10 +351,6 @@ class EG_Forgejo_Updater {
         return get_plugins();
     }
 
-    /**
-     * SVG del logo Forgejo inline - zero richieste HTTP, zero file asset.
-     * Colori ufficiali brand Forgejo.
-     */
     private function get_forgejo_svg(): string {
         return '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 512 512" style="vertical-align:middle;margin-right:3px;position:relative;top:-1px">'
             . '<path fill="#609926" d="'

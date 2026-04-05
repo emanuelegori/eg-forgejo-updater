@@ -28,16 +28,21 @@ class EG_Forgejo_Admin {
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
         }
 
-        $api        = new EG_Forgejo_API();
-        $plugins    = get_option( 'eg_forgejo_updater_plugins', [] );
-        $all_wp     = get_plugins();
-        $base_url   = $api->get_base_url();
-        $has_token  = $api->has_token();
+        $api       = new EG_Forgejo_API();
+        $has_token = $api->has_token();
+        $has_base  = defined( 'FORGEJO_BASE_URL' ) && ! empty( FORGEJO_BASE_URL );
+        $base_url  = $has_base ? rtrim( FORGEJO_BASE_URL, '/' ) : '';
+
+        // Carica plugin gestiti (auto-discovered + manuali).
+        $updater   = $GLOBALS['eg_forgejo_updater'] ?? null;
+        $plugins   = $updater ? $updater->get_managed_plugins() : get_option( 'eg_forgejo_updater_plugins', [] );
+        $manual    = get_option( 'eg_forgejo_updater_plugins', [] );
+        $all_wp    = get_plugins();
         ?>
         <div class="wrap">
             <h1>EG Forgejo Updater</h1>
 
-            <?php $this->render_config_status( $base_url, $has_token ); ?>
+            <?php $this->render_config_status( $base_url, $has_base, $has_token ); ?>
 
             <h2 style="margin-top:24px">Plugin gestiti</h2>
 
@@ -45,22 +50,25 @@ class EG_Forgejo_Admin {
             <table class="wp-list-table widefat fixed striped" style="margin-top:8px">
                 <thead>
                     <tr>
-                        <th style="width:28%">Plugin</th>
-                        <th style="width:14%">Installata</th>
-                        <th style="width:14%">Remota</th>
-                        <th style="width:28%">Repository</th>
-                        <th style="width:16%">Azioni</th>
+                        <th style="width:24%">Plugin</th>
+                        <th style="width:10%">Installata</th>
+                        <th style="width:10%">Remota</th>
+                        <th style="width:24%">Repository</th>
+                        <th style="width:10%">Sorgente</th>
+                        <th style="width:22%">Azioni</th>
                     </tr>
                 </thead>
                 <tbody>
                 <?php foreach ( $plugins as $plugin_file => $config ):
-                    $wp_data          = $all_wp[ $plugin_file ] ?? [];
-                    $installed_ver    = $wp_data['Version'] ?? 'N/A';
-                    $cached           = get_transient( EG_Forgejo_Updater::TRANSIENT_PREFIX . md5( $plugin_file ) );
-                    $remote_ver       = $cached ? $cached['version'] : '—';
-                    $has_update       = $cached && version_compare( $cached['version'], $installed_ver, '>' );
-                    $repo_url         = $base_url . '/' . $config['owner'] . '/' . $config['repo'];
-                    $update_url       = wp_nonce_url(
+                    $wp_data       = $all_wp[ $plugin_file ] ?? [];
+                    $installed_ver = $wp_data['Version'] ?? 'N/A';
+                    $cached        = get_transient( EG_Forgejo_Updater::TRANSIENT_PREFIX . md5( $plugin_file ) );
+                    $remote_ver    = $cached ? $cached['version'] : '—';
+                    $has_update    = $cached && version_compare( $cached['version'], $installed_ver, '>' );
+                    $plugin_base   = ! empty( $config['base_url'] ) ? $config['base_url'] : $base_url;
+                    $repo_url      = $plugin_base . '/' . $config['owner'] . '/' . $config['repo'];
+                    $is_auto       = ( $config['source'] ?? '' ) === 'auto';
+                    $update_url    = wp_nonce_url(
                         admin_url( 'update.php?action=upgrade-plugin&plugin=' . urlencode( $plugin_file ) ),
                         'upgrade-plugin_' . $plugin_file
                     );
@@ -83,9 +91,17 @@ class EG_Forgejo_Admin {
                         </a>
                     </td>
                     <td>
+                        <?php if ( $is_auto ): ?>
+                            <span title="Rilevato dall'header del plugin">auto</span>
+                        <?php else: ?>
+                            <span title="Aggiunto manualmente">manuale</span>
+                        <?php endif; ?>
+                    </td>
+                    <td>
                         <?php if ( $has_update ): ?>
                             <a href="<?php echo esc_url( $update_url ); ?>" class="button button-primary button-small">Aggiorna</a>
                         <?php endif; ?>
+                        <?php if ( ! $is_auto ): ?>
                         <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline">
                             <?php wp_nonce_field( 'eg_fu_delete_' . $plugin_file ); ?>
                             <input type="hidden" name="action" value="eg_fu_delete">
@@ -95,13 +111,14 @@ class EG_Forgejo_Admin {
                                 Rimuovi
                             </button>
                         </form>
+                        <?php endif; ?>
                     </td>
                 </tr>
                 <?php endforeach; ?>
                 </tbody>
             </table>
             <?php else: ?>
-                <p style="color:#888">Nessun plugin configurato. Aggiungine uno qui sotto.</p>
+                <p style="color:#888">Nessun plugin rilevato. Aggiungi l'header <code>Forgejo Plugin URI</code> ai tuoi plugin oppure registrane uno manualmente qui sotto.</p>
             <?php endif; ?>
 
             <!-- Pulsante controlla aggiornamenti -->
@@ -113,8 +130,9 @@ class EG_Forgejo_Admin {
                 </button>
             </form>
 
-            <!-- Form aggiunta nuovo plugin -->
-            <h2 style="margin-top:32px">Aggiungi plugin</h2>
+            <!-- Form aggiunta manuale -->
+            <h2 style="margin-top:32px">Aggiungi plugin manualmente</h2>
+            <p class="description">Per i plugin che non hanno l'header <code>Forgejo Plugin URI</code> o <code>Gitea Plugin URI</code>.</p>
             <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
                 <?php wp_nonce_field( 'eg_fu_add' ); ?>
                 <input type="hidden" name="action" value="eg_fu_add">
@@ -146,8 +164,7 @@ class EG_Forgejo_Admin {
                             <input type="text" name="repo" id="eg_fu_repo" class="regular-text"
                                 placeholder="es. eg-fediverso-box" value="">
                             <p class="description">
-                                Il nome del repo deve corrispondere allo slug del plugin.
-                                Le release devono avere un tag numerico (es. 1.2.3 o v1.2.3).
+                                Le release o i tag devono avere un numero di versione (es. 1.2.3 o v1.2.3).
                             </p>
                         </td>
                     </tr>
@@ -160,23 +177,24 @@ class EG_Forgejo_Admin {
         <?php
     }
 
-    private function render_config_status( string $base_url, bool $has_token ): void {
-        $ok    = '<span style="color:#008a20">&#10003;</span>';
-        $warn  = '<span style="color:#d63638">&#10007;</span>';
+    private function render_config_status( string $base_url, bool $has_base, bool $has_token ): void {
+        $ok   = '<span style="color:#008a20">&#10003;</span>';
+        $warn = '<span style="color:#d63638">&#10007;</span>';
+        $na   = '<span style="color:#888">&#8212;</span>';
         ?>
-        <div style="background:#fff;border:1px solid #ccd0d4;border-left:4px solid <?php echo $base_url ? '#008a20' : '#d63638'; ?>;padding:10px 14px;margin-top:16px;border-radius:2px">
-            <strong>Istanza Forgejo:</strong>&nbsp;
-            <?php if ( $base_url ): ?>
-                <?php echo $ok; ?> <code><?php echo esc_html( $base_url ); ?></code>
-            <?php else: ?>
-                <?php echo $warn; ?> <code>FORGEJO_BASE_URL</code> non definita in <code>wp-config.php</code>
-            <?php endif; ?>
-            &nbsp;&nbsp;|&nbsp;&nbsp;
+        <div style="background:#fff;border:1px solid #ccd0d4;border-left:4px solid <?php echo $has_token ? '#008a20' : '#d63638'; ?>;padding:10px 14px;margin-top:16px;border-radius:2px">
             <strong>Token:</strong>&nbsp;
             <?php if ( $has_token ): ?>
                 <?php echo $ok; ?> Configurato — repo privati supportati
             <?php else: ?>
-                <span style="color:#888">&#8212;</span> Non configurato — solo repo pubblici
+                <?php echo $warn; ?> <code>FORGEJO_ACCESS_TOKEN</code> non definita in <code>wp-config.php</code> — solo repo pubblici
+            <?php endif; ?>
+            &nbsp;&nbsp;|&nbsp;&nbsp;
+            <strong>FORGEJO_BASE_URL:</strong>&nbsp;
+            <?php if ( $has_base ): ?>
+                <?php echo $ok; ?> <code><?php echo esc_html( $base_url ); ?></code>
+            <?php else: ?>
+                <?php echo $na; ?> Non definita — i plugin devono avere l'header <code>Forgejo Plugin URI</code> con URL completo
             <?php endif; ?>
         </div>
         <?php
