@@ -19,21 +19,14 @@ class EG_Forgejo_API {
      * 1. Scarica il contenuto del file PHP principale dal repo
      * 2. Parsa l'header Version: dal sorgente remoto
      * 3. Restituisce versione e URL di download del branch
-     *
-     * Fallback: se presente una release formale con asset, la preferisce.
      */
     public function get_latest_version( string $base_url, string $owner, string $repo, string $branch, string $remote_file ): ?array {
         if ( empty( $base_url ) ) {
             return null;
         }
 
-        // Prima prova se c'e una release formale (ha changelog e asset ZIP puliti).
-        $release = $this->get_latest_release( $base_url, $owner, $repo );
-        if ( $release ) {
-            return $release;
-        }
-
-        // Fallback: legge la versione dal file sorgente sul branch (metodo Git Updater).
+        // Legge la versione dal file sorgente sul branch (metodo Git Updater).
+        // Una sola chiamata API per plugin.
         return $this->get_version_from_branch( $base_url, $owner, $repo, $branch, $remote_file );
     }
 
@@ -66,30 +59,6 @@ class EG_Forgejo_API {
     }
 
     /**
-     * Recupera l'ultima release formale di un repo da Forgejo (se esiste).
-     */
-    private function get_latest_release( string $base_url, string $owner, string $repo ): ?array {
-        $url      = "{$base_url}/api/v1/repos/{$owner}/{$repo}/releases/latest";
-        $response = $this->api_get_json( $url );
-
-        if ( ! $response || empty( $response['tag_name'] ) ) {
-            return null;
-        }
-
-        $download_url = $response['zipball_url'] ?? '';
-        if ( ! empty( $response['assets'] ) && ! empty( $response['assets'][0]['browser_download_url'] ) ) {
-            $download_url = $response['assets'][0]['browser_download_url'];
-        }
-
-        return [
-            'version'      => ltrim( $response['tag_name'], 'v' ),
-            'download_url' => $download_url,
-            'details_url'  => $response['html_url'] ?? '',
-            'changelog'    => $response['body'] ?? '',
-        ];
-    }
-
-    /**
      * Estrae il valore dell'header "Version:" dal contenuto di un file PHP.
      */
     private function parse_version_header( string $content ): ?string {
@@ -102,25 +71,6 @@ class EG_Forgejo_API {
         }
 
         return null;
-    }
-
-    /**
-     * Esegue una richiesta GET e restituisce il JSON decodificato.
-     */
-    private function api_get_json( string $url ): ?array {
-        $args     = $this->build_request_args( 'application/json' );
-        $response = wp_remote_get( $url, $args );
-
-        if ( is_wp_error( $response ) ) {
-            error_log( "[EG Forgejo Updater] Errore API: " . $response->get_error_message() . " ({$url})" );
-            return null;
-        }
-
-        if ( wp_remote_retrieve_response_code( $response ) !== 200 ) {
-            return null;
-        }
-
-        return json_decode( wp_remote_retrieve_body( $response ), true );
     }
 
     /**
