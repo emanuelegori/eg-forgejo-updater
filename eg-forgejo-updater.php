@@ -1,8 +1,10 @@
 <?php
 /**
  * Plugin Name: EG Forgejo Updater
- * Plugin URI:  https://git.emanuelegori.uno
- * Description: Aggiornamenti automatici per plugin WordPress ospitati su Forgejo. Richiede FORGEJO_BASE_URL in wp-config.php. Per repo privati aggiungere anche FORGEJO_ACCESS_TOKEN.
+ * Plugin URI:  https://git.emanuelegori.uno/emanuelegori/eg-forgejo-updater
+ * Description: Aggiornamenti automatici per plugin WordPress ospitati su Forgejo. Supporta auto-discovery tramite header e fallback ai tag.
+ * Forgejo Plugin URI: https://git.emanuelegori.uno/emanuelegori/eg-forgejo-updater
+ * Gitea Plugin URI: https://git.emanuelegori.uno/emanuelegori/eg-forgejo-updater
  * Version:     2.0.0
  * Author:      Emanuele Gori
  * License:     GPL-2.0-or-later
