@@ -207,11 +207,15 @@ class EG_Forgejo_Admin {
     }
 
     public function handle_add(): void {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( 'Accesso non autorizzato.' );
+        }
+
         check_admin_referer( 'eg_fu_add' );
 
         $plugin_file = sanitize_text_field( wp_unslash( $_POST['plugin_file'] ?? '' ) );
-        $owner       = sanitize_text_field( wp_unslash( $_POST['owner'] ?? '' ) );
-        $repo        = sanitize_text_field( wp_unslash( $_POST['repo'] ?? '' ) );
+        $owner       = preg_replace( '/[^a-zA-Z0-9._-]/', '', wp_unslash( $_POST['owner'] ?? '' ) );
+        $repo        = preg_replace( '/[^a-zA-Z0-9._-]/', '', wp_unslash( $_POST['repo'] ?? '' ) );
 
         $redirect = admin_url( 'plugins.php?page=eg-forgejo-updater' );
 
@@ -233,19 +237,23 @@ class EG_Forgejo_Admin {
             'name'  => $all_wp[ $plugin_file ]['Name'] ?? $plugin_file,
         ];
 
-        update_option( 'eg_forgejo_updater_plugins', $plugins );
+        update_option( 'eg_forgejo_updater_plugins', $plugins, false );
 
         wp_safe_redirect( add_query_arg( 'eg_fu_added', '1', $redirect ) );
         exit;
     }
 
     public function handle_delete(): void {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( 'Accesso non autorizzato.' );
+        }
+
         $plugin_file = sanitize_text_field( wp_unslash( $_POST['plugin_file'] ?? '' ) );
         check_admin_referer( 'eg_fu_delete_' . $plugin_file );
 
         $plugins = get_option( 'eg_forgejo_updater_plugins', [] );
         unset( $plugins[ $plugin_file ] );
-        update_option( 'eg_forgejo_updater_plugins', $plugins );
+        update_option( 'eg_forgejo_updater_plugins', $plugins, false );
 
         delete_transient( EG_Forgejo_Updater::TRANSIENT_PREFIX . md5( $plugin_file ) );
 
@@ -257,10 +265,13 @@ class EG_Forgejo_Admin {
     }
 
     public function handle_check(): void {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( 'Accesso non autorizzato.' );
+        }
+
         check_admin_referer( 'eg_fu_check' );
 
-        $updater = new EG_Forgejo_Updater();
-        $updater->force_check();
+        EG_Forgejo_Updater::force_check();
 
         wp_safe_redirect( add_query_arg(
             'eg_fu_checked', '1',

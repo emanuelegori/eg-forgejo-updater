@@ -39,10 +39,13 @@ class EG_Forgejo_API {
         $response = wp_remote_get( $url, $args );
 
         if ( is_wp_error( $response ) ) {
+            error_log( "[EG Forgejo Updater] Errore API per {$owner}/{$repo}: " . $response->get_error_message() );
             return null;
         }
 
-        if ( wp_remote_retrieve_response_code( $response ) !== 200 ) {
+        $status_code = wp_remote_retrieve_response_code( $response );
+        if ( $status_code !== 200 ) {
+            error_log( "[EG Forgejo Updater] API {$owner}/{$repo} ha risposto con HTTP {$status_code}" );
             return null;
         }
 
@@ -73,5 +76,9 @@ class EG_Forgejo_API {
 
     public function has_token(): bool {
         return ! empty( $this->token );
+    }
+
+    public function get_token(): ?string {
+        return $this->token;
     }
 }

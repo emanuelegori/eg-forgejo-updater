@@ -129,7 +129,7 @@ class EG_Forgejo_Updater {
             if ( ! isset( $args['headers'] ) ) {
                 $args['headers'] = [];
             }
-            $args['headers']['Authorization'] = 'token ' . FORGEJO_ACCESS_TOKEN;
+            $args['headers']['Authorization'] = 'token ' . $this->api->get_token();
         }
 
         return $args;
@@ -185,8 +185,9 @@ class EG_Forgejo_Updater {
      * Svuota tutta la cache forzando un nuovo controllo immediato.
      * Chiamato dal pulsante "Controlla aggiornamenti ora" nella pagina admin.
      */
-    public function force_check(): void {
-        foreach ( $this->plugins as $plugin_file => $config ) {
+    public static function force_check(): void {
+        $plugins = get_option( 'eg_forgejo_updater_plugins', [] );
+        foreach ( $plugins as $plugin_file => $config ) {
             delete_transient( self::TRANSIENT_PREFIX . md5( $plugin_file ) );
         }
         delete_site_transient( 'update_plugins' );

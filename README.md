@@ -11,10 +11,16 @@ Sostituto leggero di Git Updater: nessun banner pubblicitario, nessun problema d
 ```
 eg-forgejo-updater/
 ├── eg-forgejo-updater.php            # Bootstrap, header plugin, include classi
+├── uninstall.php                     # Pulizia dati alla disinstallazione
+├── index.php                         # Protezione directory listing
+├── readme.txt                        # Readme formato standard WordPress
+├── CHANGELOG.md                      # Storico modifiche
+├── LICENSE                           # GPL-2.0-or-later
 └── includes/
     ├── class-eg-forgejo-api.php      # Client API REST Forgejo
     ├── class-eg-forgejo-updater.php  # Hook WordPress per rilevamento e installazione aggiornamenti
-    └── class-eg-forgejo-admin.php    # Pagina di amministrazione (sottomenu Plugin)
+    ├── class-eg-forgejo-admin.php    # Pagina di amministrazione (sottomenu Plugin)
+    └── index.php                     # Protezione directory listing
 ```
 
 ---
