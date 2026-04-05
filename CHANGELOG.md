@@ -2,6 +2,11 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.2.2] - 2026-04-05
+
+### Corretto
+- Aggiunto Author URI nell'header plugin
+
 ## [2.2.1] - 2026-04-05
 
 ### Corretto
