@@ -2,6 +2,12 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.2.1] - 2026-04-05
+
+### Corretto
+- Fix force_check(): ora svuota la cache anche dei plugin auto-discovered (non solo manuali)
+- Il pulsante "Controlla aggiornamenti ora" funziona correttamente per tutti i plugin
+
 ## [2.2.0] - 2026-04-05
 
 ### Modificato

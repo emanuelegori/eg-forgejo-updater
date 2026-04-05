@@ -4,7 +4,7 @@ Tags: forgejo, updater, git, self-hosted, aggiornamenti
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 8.0
-Stable tag: 2.2.0
+Stable tag: 2.2.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -66,6 +66,9 @@ Andare in Releases > Nuova release nel repository Forgejo. Inserire un tag numer
 Ogni 12 ore automaticamente, oppure immediatamente cliccando "Controlla aggiornamenti ora" nella pagina del plugin.
 
 == Changelog ==
+
+= 2.2.1 =
+* Fix: "Controlla aggiornamenti ora" svuota cache di tutti i plugin (auto + manuali)
 
 = 2.2.0 =
 * Rimossa chiamata a /releases/latest: una sola chiamata API per plugin

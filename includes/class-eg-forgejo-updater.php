@@ -312,7 +312,10 @@ class EG_Forgejo_Updater {
      * Svuota tutta la cache forzando un nuovo controllo immediato.
      */
     public static function force_check(): void {
-        $plugins = get_option( 'eg_forgejo_updater_plugins', [] );
+        // Svuota cache di tutti i plugin: auto-discovered + manuali.
+        $updater = $GLOBALS['eg_forgejo_updater'] ?? null;
+        $plugins = $updater ? $updater->get_managed_plugins() : get_option( 'eg_forgejo_updater_plugins', [] );
+
         foreach ( $plugins as $plugin_file => $config ) {
             delete_transient( self::TRANSIENT_PREFIX . md5( $plugin_file ) );
         }
