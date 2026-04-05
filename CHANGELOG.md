@@ -2,6 +2,17 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [1.1.1] - 2026-04-05
+
+### Corretto
+- Fix PHP 8 warning: `inject_updates()` gestisce correttamente transient non ancora inizializzato (bool invece di object)
+- Fix `fix_source_folder()`: aggiunto controllo null su `$wp_filesystem`
+- `handle_add()` ora valida che il plugin esista realmente in `get_plugins()` prima di registrarlo
+- `handle_delete()` verifica che il plugin sia nella lista prima di procedere alla rimozione
+- Rimosso `Text Domain` inutilizzato dall'header del plugin
+- Pagina admin sempre accessibile anche senza `FORGEJO_BASE_URL` (per mostrare istruzioni di configurazione)
+- Updater si attiva solo quando `FORGEJO_BASE_URL` e definita (evita registrazione hook inutili)
+
 ## [1.1.0] - 2026-04-05
 
 ### Aggiunto

@@ -219,16 +219,17 @@ class EG_Forgejo_Admin {
 
         $redirect = admin_url( 'plugins.php?page=eg-forgejo-updater' );
 
-        if ( ! $plugin_file || ! $owner || ! $repo ) {
-            wp_safe_redirect( add_query_arg( 'eg_fu_error', '1', $redirect ) );
-            exit;
-        }
-
         if ( ! function_exists( 'get_plugins' ) ) {
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
         }
 
-        $all_wp  = get_plugins();
+        $all_wp = get_plugins();
+
+        if ( ! $plugin_file || ! $owner || ! $repo || ! isset( $all_wp[ $plugin_file ] ) ) {
+            wp_safe_redirect( add_query_arg( 'eg_fu_error', '1', $redirect ) );
+            exit;
+        }
+
         $plugins = get_option( 'eg_forgejo_updater_plugins', [] );
 
         $plugins[ $plugin_file ] = [
@@ -252,6 +253,12 @@ class EG_Forgejo_Admin {
         check_admin_referer( 'eg_fu_delete_' . $plugin_file );
 
         $plugins = get_option( 'eg_forgejo_updater_plugins', [] );
+
+        if ( ! isset( $plugins[ $plugin_file ] ) ) {
+            wp_safe_redirect( admin_url( 'plugins.php?page=eg-forgejo-updater' ) );
+            exit;
+        }
+
         unset( $plugins[ $plugin_file ] );
         update_option( 'eg_forgejo_updater_plugins', $plugins, false );
 

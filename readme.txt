@@ -4,7 +4,7 @@ Tags: forgejo, updater, git, self-hosted, aggiornamenti
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 8.0
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -66,6 +66,13 @@ Andare in Releases > Nuova release nel repository Forgejo. Inserire un tag numer
 Ogni 12 ore automaticamente, oppure immediatamente cliccando "Controlla aggiornamenti ora" nella pagina del plugin.
 
 == Changelog ==
+
+= 1.1.1 =
+* Fix PHP 8 warning su transient non inizializzato
+* Fix controllo null su wp_filesystem
+* Validazione esistenza plugin prima della registrazione
+* Pagina admin sempre accessibile per mostrare stato configurazione
+* Updater attivo solo con FORGEJO_BASE_URL definita
 
 = 1.1.0 =
 * Aggiunta pagina di amministrazione sotto Plugin > Forgejo Updater

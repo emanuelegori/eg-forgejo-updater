@@ -27,7 +27,7 @@ class EG_Forgejo_Updater {
      * Inietta le info di aggiornamento nel transient nativo di WordPress.
      */
     public function inject_updates( $transient ) {
-        if ( empty( $transient->checked ) ) {
+        if ( ! is_object( $transient ) || empty( $transient->checked ) ) {
             return $transient;
         }
 
@@ -143,7 +143,7 @@ class EG_Forgejo_Updater {
     public function fix_source_folder( $source, $remote_source, $upgrader, $hook_extra ) {
         global $wp_filesystem;
 
-        if ( empty( $hook_extra['plugin'] ) ) {
+        if ( ! $wp_filesystem || empty( $hook_extra['plugin'] ) ) {
             return $source;
         }
 
