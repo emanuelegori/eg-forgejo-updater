@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.2.0] - 2026-04-05
+
+### Modificato
+- Rimossa chiamata a /releases/latest: una sola chiamata API per plugin (lettura file dal branch)
+- Rimosso codice morto (get_latest_release, api_get_json)
+- Dimezzate le chiamate HTTP: 1 per plugin invece di 2
+
 ## [2.1.0] - 2026-04-05
 
 ### Modificato

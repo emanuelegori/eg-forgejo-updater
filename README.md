@@ -110,19 +110,19 @@ Salvare credenziali nel database WordPress (anche cifrate) le espone potenzialme
 ```
 WordPress scheduler (ogni 12h) o azione manuale
   └── Filtro site_transient_update_plugins
-        └── Per ogni plugin registrato:
+        └── Per ogni plugin con header Forgejo/Gitea Plugin URI:
               └── get_transient(eg_fu_release_{md5(plugin_file)})
                     ├── Cache presente → usa dato cached
-                    └── Cache assente  → chiama API Forgejo
-                          └── GET /api/v1/repos/{owner}/{repo}/releases/latest
-                                └── Confronta tag_name con Version: header del plugin
+                    └── Cache assente  → chiama API Forgejo (1 sola chiamata)
+                          └── GET /api/v1/repos/{owner}/{repo}/raw/{file}.php?ref=main
+                                └── Parsa "Version:" dal sorgente remoto
                                       ├── Versione remota > installata → inietta in $transient->response
                                       └── Versione uguale o inferiore  → rimuove da $transient->response
 ```
 
 ### Frequenza controllo
 
-La cache dei dati di release è salvata come WordPress transient con TTL di **12 ore** (`CACHE_TTL = 43200`). Questo significa:
+La cache dei dati di versione e salvata come WordPress transient con TTL di **12 ore** (`CACHE_TTL = 43200`). Questo significa:
 
 - Il controllo automatico avviene ogni 12 ore, in sincronia con il ciclo nativo di WordPress
 - Andando in Dashboard > Aggiornamenti e cliccando "Controlla di nuovo" si forza un controllo immediato
@@ -130,63 +130,49 @@ La cache dei dati di release è salvata come WordPress transient con TTL di **12
 
 ### Confronto versioni
 
-WordPress utilizza internamente `version_compare()` (PHP nativo). I tag Forgejo vengono normalizzati rimuovendo il prefisso `v` con `ltrim($tag, 'v')`, quindi `v1.2.3` e `1.2.3` sono equivalenti.
-
-Formati di tag supportati: `1.2.3`, `v1.2.3`, `1.2`, `v2.0`.
+WordPress utilizza internamente `version_compare()` (PHP nativo). La versione remota viene letta direttamente dall'header `Version:` del file PHP principale sul branch del repo.
 
 ---
 
 ## Gestione del file ZIP durante l'aggiornamento
 
-### Asset della release vs zipball automatico
+### Download dell'archivio
 
-Quando Forgejo crea una release con un tag, genera automaticamente due archivi scaricabili:
+Il plugin scarica l'archivio ZIP del branch primario dal repo Forgejo:
 
-- **zipball**: archivio automatico del codice sorgente, con nome cartella tipo `owner-repo-abc1234`
-- **asset**: file ZIP caricato manualmente durante la creazione della release
-
-Il plugin preferisce sempre il **primo asset** della release se presente:
-
-```php
-$download_url = $body['zipball_url'] ?? '';
-if ( ! empty( $body['assets'] ) && ! empty( $body['assets'][0]['browser_download_url'] ) ) {
-    $download_url = $body['assets'][0]['browser_download_url'];
-}
+```
+https://git.esempio.com/owner/repo/archive/main.zip
 ```
 
-### Problema del nome cartella con lo zipball
+### Problema del nome cartella
 
-Quando WordPress installa un plugin da ZIP, si aspetta che la cartella estratta abbia lo stesso nome dello slug del plugin (es. `eg-fediverso-box/`). Lo zipball automatico di Forgejo estrae in una cartella con nome tipo `emanuelegori-eg-fediverso-box-a1b2c3d/`, causando un'installazione in una cartella sbagliata e la disattivazione del plugin.
+Forgejo genera archivi con nome cartella tipo `repo-main/` che non corrisponde allo slug del plugin (es. `eg-fediverso-box/`). WordPress si aspetta che la cartella estratta abbia lo stesso nome dello slug.
 
 Il plugin risolve questo tramite il filtro `upgrader_source_selection` che rinomina la cartella estratta allo slug corretto prima che WordPress completi l'installazione.
-
-### Raccomandazione
-
-Caricare sempre un asset ZIP nella release, con il nome `{slug}-{version}.zip` (es. `eg-fediverso-box-1.2.0.zip`). Il file ZIP deve contenere la cartella del plugin con il nome corretto. In questo caso il filtro `fix_source_folder` non viene applicato perché la cartella ha già il nome giusto.
 
 ---
 
 ## Aggiunta di un plugin da gestire
 
-Dalla pagina Plugin > Forgejo Updater:
+### Metodo consigliato: auto-discovery
 
-1. Selezionare il plugin dal menu a tendina (mostra tutti i plugin installati non ancora registrati)
-2. Inserire l'**owner** del repo Forgejo (il nome utente o organizzazione)
-3. Inserire il **nome del repository**
-4. Cliccare "Aggiungi plugin"
-
-I dati vengono salvati nell'opzione WordPress `eg_forgejo_updater_plugins` come array associativo:
+Aggiungere l'header nel file PHP principale del plugin:
 
 ```php
-[
-    'eg-fediverso-box/eg-fediverso-box.php' => [
-        'owner' => 'emanuelegori',
-        'repo'  => 'eg-fediverso-box',
-        'name'  => 'EG Fediverso Box',
-    ],
-    // ...
-]
+ * Gitea Plugin URI: https://git.esempio.com/owner/il-mio-plugin
+ * Primary Branch: main
 ```
+
+Il plugin verra rilevato automaticamente al prossimo caricamento pagina.
+
+### Metodo alternativo: registrazione manuale
+
+Dalla pagina Plugin > Forgejo Updater, per plugin senza header:
+
+1. Selezionare il plugin dal menu a tendina
+2. Inserire l'**owner** del repo Forgejo
+3. Inserire il **nome del repository**
+4. Cliccare "Aggiungi plugin"
 
 ---
 
@@ -223,26 +209,20 @@ I transient vengono salvati tramite le funzioni native `set_transient()` / `get_
 
 ---
 
-## Creazione di una release su Forgejo
+## Pubblicare una nuova versione
 
 Per ogni nuova versione di un plugin gestito:
 
 1. Aggiornare `Version:` nell'header del file PHP principale del plugin
-2. Fare commit e push
-3. In Forgejo > Releases > Nuova release:
-   - **Tag**: inserire il numero di versione (es. `1.2.0` o `v1.2.0`)
-   - **Titolo**: titolo della release
-   - **Descrizione**: changelog (verrà mostrato nel popup "Dettagli versione" di WordPress)
-   - **Asset**: caricare il file ZIP del plugin (raccomandato, vedi sezione ZIP)
-4. Pubblicare la release
+2. Fare commit e push sul branch primario
 
-Entro 12 ore (o immediatamente cliccando "Controlla aggiornamenti ora") WordPress mostrerà la notifica di aggiornamento disponibile.
+Entro 12 ore (o immediatamente cliccando "Controlla aggiornamenti ora") WordPress mostrera la notifica di aggiornamento disponibile. Non serve creare release o tag.
 
 ---
 
 ## Aggiornamento dello stesso EG Forgejo Updater
 
-Questo plugin può gestire se stesso. Dopo averlo aggiunto al repo Forgejo e registrato nella propria lista, si aggiorna esattamente come gli altri.
+Questo plugin gestisce se stesso grazie all'header `Forgejo Plugin URI` nel proprio file principale. Si aggiorna esattamente come gli altri plugin.
 
 ---
 
