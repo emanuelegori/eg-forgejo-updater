@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.4.0] - 2026-04-06
+
+### Aggiunto
+- Supporto readme.txt in formato Markdown (`## Sezione`) oltre al formato WordPress (`== Sezione ==`)
+- Rilevamento automatico del formato (WordPress vs Markdown)
+- Parser Markdown: grassetto, liste ordinate/non ordinate, blocchi codice indentati, link `[testo](url)`, titoli `###`/`####`
+
 ## [2.3.1] - 2026-04-06
 
 ### Aggiunto

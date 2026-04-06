@@ -4,7 +4,7 @@ Tags: forgejo, updater, git, self-hosted, aggiornamenti
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 8.0
-Stable tag: 2.3.1
+Stable tag: 2.4.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -66,6 +66,11 @@ Andare in Releases > Nuova release nel repository Forgejo. Inserire un tag numer
 Ogni 12 ore automaticamente, oppure immediatamente cliccando "Controlla aggiornamenti ora" nella pagina del plugin.
 
 == Changelog ==
+
+= 2.4.0 =
+* Supporto readme.txt in formato Markdown (## Sezione) oltre al formato WordPress (== Sezione ==)
+* Parsing automatico: grassetto, liste ordinate/non ordinate, blocchi codice, link
+* Rilevamento automatico del formato
 
 = 2.3.1 =
 * I plugin gestiti mostrano "Visualizza dettagli" (popup) invece di "Visita il sito del plugin"
