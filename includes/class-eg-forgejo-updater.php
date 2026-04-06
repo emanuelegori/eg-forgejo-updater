@@ -17,6 +17,7 @@ class EG_Forgejo_Updater {
 
         add_filter( 'site_transient_update_plugins',  [ $this, 'inject_updates' ] );
         add_filter( 'plugins_api',                    [ $this, 'plugin_info' ], 20, 3 );
+        add_filter( 'all_plugins',                    [ $this, 'inject_slugs' ] );
         add_filter( 'plugin_row_meta',                [ $this, 'plugin_row_meta' ], 10, 2 );
         add_filter( 'http_request_args',              [ $this, 'add_auth_header' ], 10, 2 );
         add_filter( 'upgrader_source_selection',      [ $this, 'fix_source_folder' ], 10, 4 );
@@ -231,6 +232,20 @@ class EG_Forgejo_Updater {
         }
 
         return $result;
+    }
+
+    /**
+     * Inietta lo slug nei dati dei plugin gestiti.
+     * Questo fa sì che WordPress mostri "Visualizza dettagli" (popup thickbox)
+     * invece di "Visita il sito del plugin" nella lista plugin.
+     */
+    public function inject_slugs( array $all_plugins ): array {
+        foreach ( $this->plugins as $plugin_file => $config ) {
+            if ( isset( $all_plugins[ $plugin_file ] ) ) {
+                $all_plugins[ $plugin_file ]['slug'] = dirname( $plugin_file );
+            }
+        }
+        return $all_plugins;
     }
 
     /**

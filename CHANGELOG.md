@@ -2,6 +2,12 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.3.1] - 2026-04-06
+
+### Aggiunto
+- I plugin gestiti ora mostrano "Visualizza dettagli" (popup thickbox) invece di "Visita il sito del plugin"
+- Iniettato slug nei dati plugin tramite filtro `all_plugins` per attivare il popup nativo di WordPress
+
 ## [2.3.0] - 2026-04-06
 
 ### Aggiunto
