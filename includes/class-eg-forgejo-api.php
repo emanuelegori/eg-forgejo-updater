@@ -96,13 +96,13 @@ class EG_Forgejo_API {
     }
 
     /**
-     * Parsa il contenuto di un readme.txt in formato WordPress.
-     * Estrae header metadata e sezioni (Description, Changelog, FAQ, ecc.).
+     * Parsa il contenuto di un readme.txt in formato WordPress o Markdown.
+     * Rileva automaticamente il formato e estrae sezioni e metadata.
      */
     private function parse_readme( string $content ): array {
         $result = [];
 
-        // Estrae metadata dagli header (prima della prima sezione ==).
+        // Estrae metadata dagli header (funziona per entrambi i formati).
         if ( preg_match( '/^Requires at least:\s*(.+)$/mi', $content, $m ) ) {
             $result['requires'] = trim( $m[1] );
         }
@@ -113,18 +113,22 @@ class EG_Forgejo_API {
             $result['requires_php'] = trim( $m[1] );
         }
 
-        // Estrae la short description (prima riga non vuota dopo gli header, prima di == Description ==).
-        $header_end = strpos( $content, '== Description ==' );
-        if ( $header_end === false ) {
-            $header_end = strpos( $content, '== Changelog ==' );
+        // Rileva formato: WordPress (== Sezione ==) o Markdown (## Sezione).
+        $is_markdown = ! preg_match( '/^==\s+\w/m', $content ) && preg_match( '/^##\s+\w/m', $content );
+
+        if ( $is_markdown ) {
+            $section_pattern = '/^##\s+(.+)$/m';
+        } else {
+            $section_pattern = '/^==\s+(.+?)\s+==/m';
         }
-        if ( $header_end !== false ) {
-            $header_block = substr( $content, 0, $header_end );
+
+        // Estrae short description (prima riga di testo prima della prima sezione).
+        if ( preg_match( $section_pattern, $content, $m, PREG_OFFSET_CAPTURE ) ) {
+            $header_block = substr( $content, 0, $m[0][1] );
             $lines = explode( "\n", $header_block );
             foreach ( $lines as $line ) {
                 $line = trim( $line );
-                // Salta il titolo (=== ... ===), righe vuote e header key: value.
-                if ( $line === '' || preg_match( '/^===.*===$/', $line ) || preg_match( '/^[A-Za-z ]+:/', $line ) ) {
+                if ( $line === '' || preg_match( '/^[=#]/', $line ) || preg_match( '/^[A-Za-z ]+:/', $line ) ) {
                     continue;
                 }
                 $result['short_description'] = $line;
@@ -132,23 +136,25 @@ class EG_Forgejo_API {
             }
         }
 
-        // Estrae le sezioni == Sezione ==.
-        $sections = [];
-        $parts    = preg_split( '/^==\s+(.+?)\s+==/m', $content, -1, PREG_SPLIT_DELIM_CAPTURE );
+        // Estrae le sezioni.
+        $parts = preg_split( $section_pattern, $content, -1, PREG_SPLIT_DELIM_CAPTURE );
 
-        // $parts: [header, nome1, contenuto1, nome2, contenuto2, ...]
+        $section_map = [
+            'description'                => 'description',
+            'changelog'                  => 'changelog',
+            'installation'               => 'installation',
+            'frequently asked questions'  => 'faq',
+        ];
+
         for ( $i = 1; $i < count( $parts ) - 1; $i += 2 ) {
             $section_name = strtolower( trim( $parts[ $i ] ) );
             $section_body = trim( $parts[ $i + 1 ] );
 
-            if ( $section_name === 'changelog' ) {
-                $result['changelog'] = $this->readme_to_html( $section_body );
-            } elseif ( $section_name === 'description' ) {
-                $result['description'] = $this->readme_to_html( $section_body );
-            } elseif ( $section_name === 'installation' ) {
-                $result['installation'] = $this->readme_to_html( $section_body );
-            } elseif ( $section_name === 'frequently asked questions' ) {
-                $result['faq'] = $this->readme_to_html( $section_body );
+            if ( isset( $section_map[ $section_name ] ) ) {
+                $key = $section_map[ $section_name ];
+                $result[ $key ] = $is_markdown
+                    ? $this->markdown_to_html( $section_body )
+                    : $this->readme_to_html( $section_body );
             }
         }
 
@@ -170,6 +176,51 @@ class EG_Forgejo_API {
 
         // Backtick inline → <code>.
         $text = preg_replace( '/`([^`]+)`/', '<code>$1</code>', $text );
+
+        // Paragrafi (doppio a capo).
+        $text = preg_replace( '/\n{2,}/', '</p><p>', trim( $text ) );
+        $text = '<p>' . $text . '</p>';
+
+        // Singolo a capo → <br>.
+        $text = preg_replace( '/(?<![>])\n(?![<])/', '<br>', $text );
+
+        return $text;
+    }
+
+    /**
+     * Converte Markdown basilare in HTML.
+     */
+    private function markdown_to_html( string $text ): string {
+        // ### Titolo → <h4>, #### Titolo → <h5>
+        $text = preg_replace( '/^####\s+(.+)$/m', '<h5>$1</h5>', $text );
+        $text = preg_replace( '/^###\s+(.+)$/m', '<h4>$1</h4>', $text );
+
+        // **grassetto**
+        $text = preg_replace( '/\*\*(.+?)\*\*/', '<strong>$1</strong>', $text );
+
+        // Righe che iniziano con * o - → lista.
+        $text = preg_replace_callback( '/((?:^[*-]\s+.+$\n?)+)/m', function ( $match ) {
+            $items = preg_replace( '/^[*-]\s+(.+)$/m', '<li>$1</li>', trim( $match[1] ) );
+            return '<ul>' . $items . '</ul>';
+        }, $text );
+
+        // Righe che iniziano con 1. 2. → lista ordinata.
+        $text = preg_replace_callback( '/((?:^\d+\.\s+.+$\n?)+)/m', function ( $match ) {
+            $items = preg_replace( '/^\d+\.\s+(.+)$/m', '<li>$1</li>', trim( $match[1] ) );
+            return '<ol>' . $items . '</ol>';
+        }, $text );
+
+        // Backtick inline → <code>.
+        $text = preg_replace( '/`([^`]+)`/', '<code>$1</code>', $text );
+
+        // Blocchi di codice indentati (4 spazi).
+        $text = preg_replace_callback( '/((?:^    .+$\n?)+)/m', function ( $match ) {
+            $code = preg_replace( '/^    /m', '', trim( $match[1] ) );
+            return '<pre><code>' . esc_html( $code ) . '</code></pre>';
+        }, $text );
+
+        // [testo](url) → link.
+        $text = preg_replace( '/\[([^\]]+)\]\(([^)]+)\)/', '<a href="$2">$1</a>', $text );
 
         // Paragrafi (doppio a capo).
         $text = preg_replace( '/\n{2,}/', '</p><p>', trim( $text ) );
