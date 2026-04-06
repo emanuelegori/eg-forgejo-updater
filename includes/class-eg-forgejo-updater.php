@@ -188,19 +188,9 @@ class EG_Forgejo_Updater {
             $all_plugins = $this->get_all_plugins();
             $plugin_data = $all_plugins[ $plugin_file ] ?? [];
 
-            $sections = [];
-            if ( ! empty( $release['description'] ) ) {
-                $sections['description'] = $release['description'];
-            }
-            if ( ! empty( $release['installation'] ) ) {
-                $sections['installation'] = $release['installation'];
-            }
-            if ( ! empty( $release['faq'] ) ) {
-                $sections['faq'] = $release['faq'];
-            }
-            if ( ! empty( $release['changelog'] ) ) {
-                $sections['changelog'] = $release['changelog'];
-            } else {
+            // Usa le sezioni dal readme.txt (tutte quelle trovate dal parser).
+            $sections = $release['sections'] ?? [];
+            if ( empty( $sections['changelog'] ) ) {
                 $sections['changelog'] = '<p>Nessun changelog disponibile.</p>';
             }
 

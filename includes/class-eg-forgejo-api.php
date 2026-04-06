@@ -50,19 +50,14 @@ class EG_Forgejo_API {
             return null;
         }
 
-        // Legge readme.txt dal repo per changelog, descrizione e metadata.
+        // Legge readme.txt dal repo per changelog, descrizione, sezioni e metadata.
         $readme = $this->get_readme( $base_url, $owner, $repo, $branch );
 
-        return [
+        return array_merge( $readme, [
             'version'      => $version,
             'download_url' => "{$base_url}/{$owner}/{$repo}/archive/{$branch}.zip",
             'details_url'  => "{$base_url}/{$owner}/{$repo}",
-            'changelog'    => $readme['changelog'] ?? '',
-            'description'  => $readme['description'] ?? '',
-            'requires'     => $readme['requires'] ?? '',
-            'tested'       => $readme['tested'] ?? '',
-            'requires_php' => $readme['requires_php'] ?? '',
-        ];
+        ] );
     }
 
     /**
@@ -136,26 +131,37 @@ class EG_Forgejo_API {
             }
         }
 
-        // Estrae le sezioni.
+        // Estrae tutte le sezioni.
         $parts = preg_split( $section_pattern, $content, -1, PREG_SPLIT_DELIM_CAPTURE );
 
-        $section_map = [
+        // Mappa nomi sezione → chiave nell'array (nomi noti usano chiavi brevi).
+        $known_sections = [
             'description'                => 'description',
             'changelog'                  => 'changelog',
             'installation'               => 'installation',
             'frequently asked questions'  => 'faq',
+            'upgrade notice'             => 'upgrade_notice',
+            'screenshots'                => 'screenshots',
+            'privacy policy'             => 'privacy_policy',
+            'credits'                    => 'credits',
+            'support'                    => 'support',
+            'links'                      => 'links',
+            'translations'               => 'translations',
+            'donations'                  => 'donations',
         ];
+
+        $result['sections'] = [];
 
         for ( $i = 1; $i < count( $parts ) - 1; $i += 2 ) {
             $section_name = strtolower( trim( $parts[ $i ] ) );
             $section_body = trim( $parts[ $i + 1 ] );
 
-            if ( isset( $section_map[ $section_name ] ) ) {
-                $key = $section_map[ $section_name ];
-                $result[ $key ] = $is_markdown
-                    ? $this->markdown_to_html( $section_body )
-                    : $this->readme_to_html( $section_body );
-            }
+            $key = $known_sections[ $section_name ] ?? sanitize_title( $section_name );
+            $html = $is_markdown
+                ? $this->markdown_to_html( $section_body )
+                : $this->readme_to_html( $section_body );
+
+            $result['sections'][ $key ] = $html;
         }
 
         return $result;

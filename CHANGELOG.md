@@ -2,6 +2,16 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.5.0] - 2026-04-06
+
+### Corretto
+- Fix: sezioni FAQ, Installation e tutte le altre non venivano passate al transient (dati scartati in `get_version_from_branch`)
+- Fix: `parse_readme()` filtrava solo 4 sezioni hardcodate, ora cattura tutte le sezioni trovate
+
+### Aggiunto
+- Popup dettagli mostra tutte le sezioni del readme.txt: Description, Installation, FAQ, Changelog, Privacy Policy, Credits, Support, Links, Upgrade Notice, Translations, Donations, ecc.
+- Sezioni non mappate vengono incluse automaticamente con chiave derivata dal titolo
+
 ## [2.4.0] - 2026-04-06
 
 ### Aggiunto
