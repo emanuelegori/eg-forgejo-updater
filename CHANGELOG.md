@@ -2,6 +2,15 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.3.0] - 2026-04-06
+
+### Aggiunto
+- Popup "Visualizza dettagli" ora mostra descrizione, changelog, requisiti e FAQ dal readme.txt del repo
+- Lettura e parsing automatico del readme.txt in formato WordPress standard
+- Sezioni supportate: Description, Installation, FAQ, Changelog
+- Metadata: Requires at least, Tested up to, Requires PHP, short description
+- Conversione markup readme.txt (= titoli =, * liste, `codice`) in HTML
+
 ## [2.2.2] - 2026-04-05
 
 ### Corretto

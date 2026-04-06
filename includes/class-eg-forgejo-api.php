@@ -50,11 +50,18 @@ class EG_Forgejo_API {
             return null;
         }
 
+        // Legge readme.txt dal repo per changelog, descrizione e metadata.
+        $readme = $this->get_readme( $base_url, $owner, $repo, $branch );
+
         return [
             'version'      => $version,
             'download_url' => "{$base_url}/{$owner}/{$repo}/archive/{$branch}.zip",
             'details_url'  => "{$base_url}/{$owner}/{$repo}",
-            'changelog'    => '',
+            'changelog'    => $readme['changelog'] ?? '',
+            'description'  => $readme['description'] ?? '',
+            'requires'     => $readme['requires'] ?? '',
+            'tested'       => $readme['tested'] ?? '',
+            'requires_php' => $readme['requires_php'] ?? '',
         ];
     }
 
@@ -71,6 +78,107 @@ class EG_Forgejo_API {
         }
 
         return null;
+    }
+
+    /**
+     * Legge readme.txt dal repo e ne estrae sezioni e metadata.
+     * Formato standard WordPress: https://developer.wordpress.org/plugins/wordpress-org/how-your-readme-txt-works/
+     */
+    private function get_readme( string $base_url, string $owner, string $repo, string $branch ): array {
+        $url     = "{$base_url}/api/v1/repos/{$owner}/{$repo}/raw/readme.txt?ref={$branch}";
+        $content = $this->api_get_raw( $url );
+
+        if ( ! $content ) {
+            return [];
+        }
+
+        return $this->parse_readme( $content );
+    }
+
+    /**
+     * Parsa il contenuto di un readme.txt in formato WordPress.
+     * Estrae header metadata e sezioni (Description, Changelog, FAQ, ecc.).
+     */
+    private function parse_readme( string $content ): array {
+        $result = [];
+
+        // Estrae metadata dagli header (prima della prima sezione ==).
+        if ( preg_match( '/^Requires at least:\s*(.+)$/mi', $content, $m ) ) {
+            $result['requires'] = trim( $m[1] );
+        }
+        if ( preg_match( '/^Tested up to:\s*(.+)$/mi', $content, $m ) ) {
+            $result['tested'] = trim( $m[1] );
+        }
+        if ( preg_match( '/^Requires PHP:\s*(.+)$/mi', $content, $m ) ) {
+            $result['requires_php'] = trim( $m[1] );
+        }
+
+        // Estrae la short description (prima riga non vuota dopo gli header, prima di == Description ==).
+        $header_end = strpos( $content, '== Description ==' );
+        if ( $header_end === false ) {
+            $header_end = strpos( $content, '== Changelog ==' );
+        }
+        if ( $header_end !== false ) {
+            $header_block = substr( $content, 0, $header_end );
+            $lines = explode( "\n", $header_block );
+            foreach ( $lines as $line ) {
+                $line = trim( $line );
+                // Salta il titolo (=== ... ===), righe vuote e header key: value.
+                if ( $line === '' || preg_match( '/^===.*===$/', $line ) || preg_match( '/^[A-Za-z ]+:/', $line ) ) {
+                    continue;
+                }
+                $result['short_description'] = $line;
+                break;
+            }
+        }
+
+        // Estrae le sezioni == Sezione ==.
+        $sections = [];
+        $parts    = preg_split( '/^==\s+(.+?)\s+==/m', $content, -1, PREG_SPLIT_DELIM_CAPTURE );
+
+        // $parts: [header, nome1, contenuto1, nome2, contenuto2, ...]
+        for ( $i = 1; $i < count( $parts ) - 1; $i += 2 ) {
+            $section_name = strtolower( trim( $parts[ $i ] ) );
+            $section_body = trim( $parts[ $i + 1 ] );
+
+            if ( $section_name === 'changelog' ) {
+                $result['changelog'] = $this->readme_to_html( $section_body );
+            } elseif ( $section_name === 'description' ) {
+                $result['description'] = $this->readme_to_html( $section_body );
+            } elseif ( $section_name === 'installation' ) {
+                $result['installation'] = $this->readme_to_html( $section_body );
+            } elseif ( $section_name === 'frequently asked questions' ) {
+                $result['faq'] = $this->readme_to_html( $section_body );
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Converte il markup readme.txt di WordPress in HTML basilare.
+     */
+    private function readme_to_html( string $text ): string {
+        // = Titolo = → <h4>
+        $text = preg_replace( '/^=\s+(.+?)\s+=/m', '<h4>$1</h4>', $text );
+
+        // Righe che iniziano con * → lista.
+        $text = preg_replace_callback( '/((?:^\*\s+.+$\n?)+)/m', function ( $match ) {
+            $items = preg_replace( '/^\*\s+(.+)$/m', '<li>$1</li>', trim( $match[1] ) );
+            return '<ul>' . $items . '</ul>';
+        }, $text );
+
+        // Backtick inline → <code>.
+        $text = preg_replace( '/`([^`]+)`/', '<code>$1</code>', $text );
+
+        // Paragrafi (doppio a capo).
+        $text = preg_replace( '/\n{2,}/', '</p><p>', trim( $text ) );
+        $text = '<p>' . $text . '</p>';
+
+        // Singolo a capo → <br>.
+        $text = preg_replace( '/(?<![>])\n(?![<])/', '<br>', $text );
+
+        return $text;
     }
 
     /**

@@ -185,20 +185,49 @@ class EG_Forgejo_Updater {
             }
 
             $all_plugins = $this->get_all_plugins();
+            $plugin_data = $all_plugins[ $plugin_file ] ?? [];
 
-            return (object) [
-                'name'          => $config['name'] ?? dirname( $plugin_file ),
-                'slug'          => dirname( $plugin_file ),
-                'version'       => $release['version'],
-                'download_link' => $release['download_url'],
-                'homepage'      => $release['details_url'],
-                'sections'      => [
-                    'changelog' => ! empty( $release['changelog'] )
-                        ? '<pre>' . esc_html( $release['changelog'] ) . '</pre>'
-                        : 'Nessun changelog disponibile.',
-                ],
-                'author'        => $all_plugins[ $plugin_file ]['Author'] ?? '',
+            $sections = [];
+            if ( ! empty( $release['description'] ) ) {
+                $sections['description'] = $release['description'];
+            }
+            if ( ! empty( $release['installation'] ) ) {
+                $sections['installation'] = $release['installation'];
+            }
+            if ( ! empty( $release['faq'] ) ) {
+                $sections['faq'] = $release['faq'];
+            }
+            if ( ! empty( $release['changelog'] ) ) {
+                $sections['changelog'] = $release['changelog'];
+            } else {
+                $sections['changelog'] = '<p>Nessun changelog disponibile.</p>';
+            }
+
+            $info = [
+                'name'              => $config['name'] ?? dirname( $plugin_file ),
+                'slug'              => dirname( $plugin_file ),
+                'version'           => $release['version'],
+                'download_link'     => $release['download_url'],
+                'homepage'          => $release['details_url'],
+                'sections'          => $sections,
+                'author'            => $plugin_data['Author'] ?? '',
+                'author_profile'    => $plugin_data['AuthorURI'] ?? '',
             ];
+
+            if ( ! empty( $release['short_description'] ) ) {
+                $info['short_description'] = $release['short_description'];
+            }
+            if ( ! empty( $release['requires'] ) ) {
+                $info['requires'] = $release['requires'];
+            }
+            if ( ! empty( $release['tested'] ) ) {
+                $info['tested'] = $release['tested'];
+            }
+            if ( ! empty( $release['requires_php'] ) ) {
+                $info['requires_php'] = $release['requires_php'];
+            }
+
+            return (object) $info;
         }
 
         return $result;
