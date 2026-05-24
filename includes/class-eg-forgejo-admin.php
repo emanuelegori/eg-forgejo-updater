@@ -133,27 +133,6 @@ class EG_Forgejo_Admin {
                 </button>
             </form>
 
-            <!-- Anteprima plugin da confermare -->
-            <?php if ( $preview_data ): ?>
-            <div style="margin-top:32px;background:#fff;border:1px solid #ccd0d4;border-left:4px solid #2271b1;padding:16px 20px;border-radius:2px">
-                <h2 style="margin-top:0">Conferma installazione</h2>
-                <p>Stai per installare il seguente plugin da Forgejo:</p>
-                <table class="form-table" style="max-width:500px">
-                    <tr><th>Nome</th><td><strong><?php echo esc_html( $preview_data['plugin_name'] ); ?></strong></td></tr>
-                    <tr><th>Versione</th><td><?php echo esc_html( $preview_data['version'] ); ?></td></tr>
-                    <tr><th>Autore</th><td><?php echo esc_html( $preview_data['author'] ); ?></td></tr>
-                    <tr><th>Repository</th><td><a href="<?php echo esc_url( $preview_data['repo_url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $preview_data['repo_url'] ); ?></a></td></tr>
-                </table>
-                <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:12px">
-                    <?php wp_nonce_field( 'eg_fu_install_' . $preview_key ); ?>
-                    <input type="hidden" name="action" value="eg_fu_install">
-                    <input type="hidden" name="preview_key" value="<?php echo esc_attr( $preview_key ); ?>">
-                    <button type="submit" class="button button-primary">Installa plugin</button>
-                    <a href="<?php echo esc_url( admin_url( 'plugins.php?page=eg-forgejo-updater' ) ); ?>" class="button button-secondary" style="margin-left:8px">Annulla</a>
-                </form>
-            </div>
-            <?php endif; ?>
-
             <!-- Form installazione da Forgejo -->
             <h2 style="margin-top:32px">Installa plugin da Forgejo</h2>
             <p class="description">
@@ -195,6 +174,27 @@ class EG_Forgejo_Admin {
                     </tr>
                 <?php endforeach; ?>
                 </table>
+            </div>
+            <?php endif; ?>
+
+            <!-- Conferma installazione (sotto la checklist) -->
+            <?php if ( $preview_data ): ?>
+            <div style="margin-top:16px;background:#fff;border:1px solid #ccd0d4;border-left:4px solid #2271b1;padding:16px 20px;border-radius:2px;max-width:600px">
+                <h3 style="margin-top:0">Conferma installazione</h3>
+                <p>Stai per installare il seguente plugin da Forgejo:</p>
+                <table style="width:100%;border-collapse:collapse;font-size:0.9em">
+                    <tr style="border-bottom:1px solid #f0f0f0"><th style="text-align:left;padding:6px 12px 6px 0;color:#6b7280;width:30%">Nome</th><td style="padding:6px 0"><strong><?php echo esc_html( $preview_data['plugin_name'] ); ?></strong></td></tr>
+                    <tr style="border-bottom:1px solid #f0f0f0"><th style="text-align:left;padding:6px 12px 6px 0;color:#6b7280">Versione</th><td style="padding:6px 0"><?php echo esc_html( $preview_data['version'] ); ?></td></tr>
+                    <tr style="border-bottom:1px solid #f0f0f0"><th style="text-align:left;padding:6px 12px 6px 0;color:#6b7280">Autore</th><td style="padding:6px 0"><?php echo esc_html( $preview_data['author'] ); ?></td></tr>
+                    <tr><th style="text-align:left;padding:6px 12px 6px 0;color:#6b7280">Repository</th><td style="padding:6px 0"><a href="<?php echo esc_url( $preview_data['repo_url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $preview_data['repo_url'] ); ?></a></td></tr>
+                </table>
+                <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:12px">
+                    <?php wp_nonce_field( 'eg_fu_install_' . $preview_key ); ?>
+                    <input type="hidden" name="action" value="eg_fu_install">
+                    <input type="hidden" name="preview_key" value="<?php echo esc_attr( $preview_key ); ?>">
+                    <button type="submit" class="button button-primary">Installa plugin</button>
+                    <a href="<?php echo esc_url( admin_url( 'plugins.php?page=eg-forgejo-updater' ) ); ?>" class="button button-secondary" style="margin-left:8px">Annulla</a>
+                </form>
             </div>
             <?php endif; ?>
 

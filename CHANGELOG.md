@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.6.4] - 2026-05-24
+
+### Fixed
+- Ordine visivo corretto: form → checklist → conferma installazione (prima la conferma appariva sopra il form)
+
+---
+
 ## [2.6.3] - 2026-05-24
 
 ### Fixed
