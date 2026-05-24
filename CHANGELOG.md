@@ -2,6 +2,15 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.6.2] - 2026-05-24
+
+### Fixed
+- `parse_repo_url()`: strip querystring, fragment, `.git` finale e path extra prima del match regex
+- `handle_preview()`: `trim()` applicato prima di `esc_url_raw()` — evita che spazi trailing da copia/incolla vengano codificati in `%20` e facciano fallire il parsing
+- I tre casi ora gestiti correttamente: URL con spazio trailing, URL con `.git`, URL con querystring o path extra
+
+---
+
 ## [2.6.1] - 2026-05-24
 
 ### Aggiunto

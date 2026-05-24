@@ -212,7 +212,7 @@ class EG_Forgejo_Admin {
 
         check_admin_referer( 'eg_fu_preview' );
 
-        $repo_url = esc_url_raw( wp_unslash( $_POST['repo_url'] ?? '' ) );
+        $repo_url = esc_url_raw( trim( wp_unslash( $_POST['repo_url'] ?? '' ) ) );
         $redirect = admin_url( 'plugins.php?page=eg-forgejo-updater' );
         $steps    = [];
         $all_ok   = true;
@@ -444,11 +444,20 @@ class EG_Forgejo_Admin {
 
     /**
      * Parsa URL repo Forgejo → base_url, owner, repo.
+     * Tollera: trailing spaces, .git finale, querystring, fragment, path extra.
      */
     private function parse_repo_url( string $url ): ?array {
-        $url = rtrim( trim( $url ), '/' );
+        $url = trim( $url );
 
-        if ( ! preg_match( '#^(https://[^/]+)/([a-zA-Z0-9._-]+)/([a-zA-Z0-9._-]+)$#', $url, $m ) ) {
+        // Strip querystring e fragment
+        $url = preg_replace( '/[?#].*$/', '', $url );
+
+        // Strip .git finale e slash multipli
+        $url = preg_replace( '#\.git/?$#', '', $url );
+        $url = rtrim( $url, '/' );
+
+        // Accetta host/owner/repo anche con path extra (es. /src/branch/main)
+        if ( ! preg_match( '#^(https://[^/]+)/([a-zA-Z0-9._-]+)/([a-zA-Z0-9._-]+)(?:/|$)#', $url, $m ) ) {
             return null;
         }
 
