@@ -2,6 +2,16 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.6.1] - 2026-05-24
+
+### Aggiunto
+- Checklist di verifica step-by-step mostrata sotto il form dopo ogni tentativo
+- Ogni step mostra ✓ o ✗ con dettaglio: formato URL, download file PHP (HTTP code), header Plugin Name, header Version, compatibilità Forgejo Updater
+- In caso di errore il form mantiene l'URL inserito per correzione immediata
+- Checklist visibile anche quando tutti gli step passano (sopra l'anteprima di conferma)
+
+---
+
 ## [2.6.0] - 2026-05-24
 
 ### Modificato

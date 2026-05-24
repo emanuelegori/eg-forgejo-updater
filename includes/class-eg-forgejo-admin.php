@@ -38,9 +38,11 @@ class EG_Forgejo_Admin {
         $plugins = $updater ? $updater->get_managed_plugins() : get_option( 'eg_forgejo_updater_plugins', [] );
         $all_wp  = get_plugins();
 
-        // Controlla se c'è un'anteprima in attesa di conferma.
+        // Controlla se c'è un'anteprima in attesa di conferma o un checklist da mostrare.
         $preview_key  = sanitize_key( $_GET['eg_fu_preview'] ?? '' );
         $preview_data = $preview_key ? get_transient( 'eg_fu_preview_' . $preview_key ) : null;
+        $check_key    = sanitize_key( $_GET['eg_fu_checks'] ?? '' );
+        $check_data   = $check_key ? get_transient( 'eg_fu_checks_' . $check_key ) : null;
         ?>
         <div class="wrap">
             <h1>EG Forgejo Updater</h1>
@@ -153,7 +155,6 @@ class EG_Forgejo_Admin {
             <?php endif; ?>
 
             <!-- Form installazione da Forgejo -->
-            <?php if ( ! $preview_data ): ?>
             <h2 style="margin-top:32px">Installa plugin da Forgejo</h2>
             <p class="description">
                 Incolla l'URL del repository Forgejo pubblico. Il plugin deve avere l'header
@@ -168,6 +169,7 @@ class EG_Forgejo_Admin {
                         <td>
                             <input type="url" name="repo_url" id="eg_fu_repo_url" class="regular-text"
                                 placeholder="https://git.esempio.com/owner/nome-plugin"
+                                value="<?php echo esc_attr( $check_data['repo_url'] ?? '' ); ?>"
                                 style="width:100%">
                             <p class="description">Esempio: <code>https://git.emanuelegori.uno/emanuelegori/eg-fediverso-box</code></p>
                         </td>
@@ -177,6 +179,23 @@ class EG_Forgejo_Admin {
                     <button type="submit" class="button button-primary">Verifica e continua</button>
                 </p>
             </form>
+
+            <!-- Checklist verifica -->
+            <?php if ( $check_data ): ?>
+            <div style="margin-top:16px;background:#fff;border:1px solid #ccd0d4;border-left:4px solid <?php echo $check_data['all_ok'] ? '#008a20' : '#d63638'; ?>;padding:16px 20px;border-radius:2px;max-width:600px">
+                <h3 style="margin-top:0">Risultato verifica</h3>
+                <table style="width:100%;border-collapse:collapse">
+                <?php foreach ( $check_data['steps'] as $step ): ?>
+                    <tr style="border-bottom:1px solid #f0f0f0">
+                        <td style="padding:7px 0;width:24px;font-size:1.1em">
+                            <?php echo $step['ok'] ? '<span style="color:#008a20">&#10003;</span>' : '<span style="color:#d63638">&#10007;</span>'; ?>
+                        </td>
+                        <td style="padding:7px 8px;font-weight:500"><?php echo esc_html( $step['label'] ); ?></td>
+                        <td style="padding:7px 0;color:#6b7280;font-size:0.9em"><?php echo wp_kses( $step['detail'], [ 'code' => [] ] ); ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </table>
+            </div>
             <?php endif; ?>
 
         </div>
@@ -184,7 +203,7 @@ class EG_Forgejo_Admin {
     }
 
     /**
-     * Step 1: scarica il file PHP principale, parsa gli header, mostra anteprima.
+     * Step 1: esegue tutti i controlli, mostra checklist e — se tutto ok — anteprima.
      */
     public function handle_preview(): void {
         if ( ! current_user_can( 'install_plugins' ) ) {
@@ -195,58 +214,103 @@ class EG_Forgejo_Admin {
 
         $repo_url = esc_url_raw( wp_unslash( $_POST['repo_url'] ?? '' ) );
         $redirect = admin_url( 'plugins.php?page=eg-forgejo-updater' );
+        $steps    = [];
+        $all_ok   = true;
 
-        // Parsa URL → base_url, owner, repo
+        // Step 1 — Formato URL
         $parsed = $this->parse_repo_url( $repo_url );
-        if ( ! $parsed ) {
-            wp_safe_redirect( add_query_arg( 'eg_fu_error', 'url', $redirect ) );
-            exit;
+        if ( $parsed ) {
+            [ 'base_url' => $base_url, 'owner' => $owner, 'repo' => $repo ] = $parsed;
+            $steps[] = [ 'ok' => true,  'label' => 'Formato URL',        'detail' => esc_html( "{$base_url}/{$owner}/{$repo}" ) ];
+        } else {
+            $steps[] = [ 'ok' => false, 'label' => 'Formato URL',        'detail' => 'URL non valido. Formato atteso: <code>https://git.esempio.com/owner/repo</code>' ];
+            $all_ok  = false;
         }
 
-        [ 'base_url' => $base_url, 'owner' => $owner, 'repo' => $repo ] = $parsed;
+        // Step 2 — Download file PHP (solo se URL valido)
+        $content  = null;
+        $file_url = '';
+        if ( $parsed ) {
+            $file_url = "{$base_url}/api/v1/repos/{$owner}/{$repo}/raw/{$repo}.php?ref=main";
+            $response = wp_remote_get( $file_url, [ 'timeout' => 10 ] );
+            $http_code = is_wp_error( $response ) ? 0 : wp_remote_retrieve_response_code( $response );
 
-        // Scarica {repo}.php dalla root del branch main (convenzione)
-        $file_url = "{$base_url}/api/v1/repos/{$owner}/{$repo}/raw/{$repo}.php?ref=main";
-        $response = wp_remote_get( $file_url, [ 'timeout' => 10 ] );
-
-        if ( is_wp_error( $response ) || wp_remote_retrieve_response_code( $response ) !== 200 ) {
-            wp_safe_redirect( add_query_arg( 'eg_fu_error', 'download', $redirect ) );
-            exit;
+            if ( ! is_wp_error( $response ) && $http_code === 200 ) {
+                $content = wp_remote_retrieve_body( $response );
+                $steps[] = [ 'ok' => true,  'label' => 'Download file PHP',  'detail' => "<code>{$repo}/{$repo}.php</code> scaricato (HTTP 200)" ];
+            } else {
+                $detail  = is_wp_error( $response )
+                    ? 'Errore di rete: ' . esc_html( $response->get_error_message() )
+                    : "HTTP {$http_code} — repo non raggiungibile o file <code>{$repo}.php</code> non trovato nella root";
+                $steps[] = [ 'ok' => false, 'label' => 'Download file PHP',  'detail' => $detail ];
+                $all_ok  = false;
+            }
         }
 
-        $content = wp_remote_retrieve_body( $response );
-        $headers = $this->parse_plugin_headers( $content );
-
-        // Il plugin deve avere Forgejo Plugin URI per essere compatibile
-        if ( empty( $headers['forgejo_uri'] ) ) {
-            wp_safe_redirect( add_query_arg( 'eg_fu_error', 'noheader', $redirect ) );
-            exit;
+        // Step 3 — Header Plugin Name
+        $headers = $content ? $this->parse_plugin_headers( $content ) : [];
+        if ( $content ) {
+            if ( ! empty( $headers['plugin_name'] ) ) {
+                $steps[] = [ 'ok' => true,  'label' => 'Header Plugin Name', 'detail' => esc_html( $headers['plugin_name'] ) ];
+            } else {
+                $steps[] = [ 'ok' => false, 'label' => 'Header Plugin Name', 'detail' => 'Header <code>Plugin Name:</code> non trovato' ];
+                $all_ok  = false;
+            }
         }
 
-        // Campi obbligatori
-        if ( empty( $headers['plugin_name'] ) || empty( $headers['version'] ) ) {
-            wp_safe_redirect( add_query_arg( 'eg_fu_error', 'incomplete', $redirect ) );
-            exit;
+        // Step 4 — Header Version
+        if ( $content ) {
+            if ( ! empty( $headers['version'] ) ) {
+                $steps[] = [ 'ok' => true,  'label' => 'Header Version',     'detail' => esc_html( $headers['version'] ) ];
+            } else {
+                $steps[] = [ 'ok' => false, 'label' => 'Header Version',     'detail' => 'Header <code>Version:</code> non trovato' ];
+                $all_ok  = false;
+            }
         }
 
-        // Salva dati in transient per il secondo step (scade in 10 minuti)
-        $key  = wp_generate_password( 12, false );
-        $branch = ! empty( $headers['primary_branch'] ) ? $headers['primary_branch'] : 'main';
+        // Step 5 — Compatibilità EG Forgejo Updater
+        if ( $content ) {
+            if ( ! empty( $headers['forgejo_uri'] ) ) {
+                $steps[] = [ 'ok' => true,  'label' => 'Compatibilità Forgejo Updater', 'detail' => 'Header <code>Forgejo Plugin URI</code> presente' ];
+            } else {
+                $steps[] = [ 'ok' => false, 'label' => 'Compatibilità Forgejo Updater', 'detail' => 'Header <code>Forgejo Plugin URI</code> mancante — gli aggiornamenti automatici non funzioneranno' ];
+                $all_ok  = false;
+            }
+        }
 
-        set_transient( 'eg_fu_preview_' . $key, [
-            'plugin_name'  => $headers['plugin_name'],
-            'version'      => $headers['version'],
-            'author'       => $headers['author'] ?? '',
-            'repo_url'     => "{$base_url}/{$owner}/{$repo}",
-            'download_url' => "{$base_url}/{$owner}/{$repo}/archive/{$branch}.zip",
-            'plugin_file'  => "{$repo}/{$repo}.php",
-            'owner'        => $owner,
-            'repo'         => $repo,
-            'base_url'     => $base_url,
-            'branch'       => $branch,
+        // Salva checklist nel transient per mostrarla nella pagina
+        $check_key = wp_generate_password( 12, false );
+        set_transient( 'eg_fu_checks_' . $check_key, [
+            'steps'    => $steps,
+            'all_ok'   => $all_ok,
+            'repo_url' => $repo_url,
         ], 10 * MINUTE_IN_SECONDS );
 
-        wp_safe_redirect( add_query_arg( 'eg_fu_preview', $key, $redirect ) );
+        // Se tutto ok → salva anche dati anteprima
+        if ( $all_ok && $content ) {
+            $branch = ! empty( $headers['primary_branch'] ) ? $headers['primary_branch'] : 'main';
+            $preview_key = wp_generate_password( 12, false );
+            set_transient( 'eg_fu_preview_' . $preview_key, [
+                'plugin_name'  => $headers['plugin_name'],
+                'version'      => $headers['version'],
+                'author'       => $headers['author'] ?? '',
+                'repo_url'     => "{$base_url}/{$owner}/{$repo}",
+                'download_url' => "{$base_url}/{$owner}/{$repo}/archive/{$branch}.zip",
+                'plugin_file'  => "{$repo}/{$repo}.php",
+                'owner'        => $owner,
+                'repo'         => $repo,
+                'base_url'     => $base_url,
+                'branch'       => $branch,
+            ], 10 * MINUTE_IN_SECONDS );
+
+            wp_safe_redirect( add_query_arg( [
+                'eg_fu_preview' => $preview_key,
+                'eg_fu_checks'  => $check_key,
+            ], $redirect ) );
+            exit;
+        }
+
+        wp_safe_redirect( add_query_arg( 'eg_fu_checks', $check_key, $redirect ) );
         exit;
     }
 
