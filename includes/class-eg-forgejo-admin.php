@@ -239,6 +239,10 @@ class EG_Forgejo_Admin {
             if ( $version_body && ! empty( $version_body['version'] ) ) {
                 $is_forgejo = true;
                 $steps[]    = [ 'ok' => true, 'label' => 'Istanza Forgejo/Gitea', 'detail' => 'Rilevata versione ' . esc_html( $version_body['version'] ) ];
+            } elseif ( $version_code === 401 ) {
+                // 401 = istanza Forgejo valida ma token errato o mancante
+                $is_forgejo = true;
+                $steps[]    = [ 'ok' => true, 'label' => 'Istanza Forgejo/Gitea', 'detail' => 'Istanza rilevata (HTTP 401 — token configurato in <code>wp-config.php</code> non valido, funziona solo per repo pubblici)' ];
             } elseif ( is_wp_error( $version_response ) ) {
                 $steps[] = [ 'ok' => false, 'label' => 'Istanza Forgejo/Gitea', 'detail' => 'Errore di rete: ' . esc_html( $version_response->get_error_message() ) ];
                 $all_ok  = false;

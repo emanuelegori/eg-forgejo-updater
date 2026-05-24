@@ -2,6 +2,14 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.6.9] - 2026-05-24
+
+### Fixed
+- Checklist: HTTP 401 su `/api/v1/version` ora riconosciuto come istanza Forgejo valida con token errato, invece di fallire come "non è un'istanza Forgejo"
+- Messaggio specifico per token non valido: l'utente viene informato che il token in `wp-config.php` non è corretto e che funziona solo per repo pubblici
+
+---
+
 ## [2.6.8] - 2026-05-24
 
 ### Fixed
