@@ -68,8 +68,9 @@ class EG_Forgejo_Admin {
                     $wp_data       = $all_wp[ $plugin_file ] ?? [];
                     $installed_ver = $wp_data['Version'] ?? 'N/A';
                     $cached        = get_transient( EG_Forgejo_Updater::TRANSIENT_PREFIX . md5( $plugin_file ) );
-                    $remote_ver    = $cached ? $cached['version'] : '—';
-                    $has_update    = $cached && version_compare( $cached['version'], $installed_ver, '>' );
+                    $valid_cached  = ( is_array( $cached ) && ! isset( $cached['_failed'] ) && isset( $cached['version'] ) ) ? $cached : false;
+                    $remote_ver    = $valid_cached ? $valid_cached['version'] : '—';
+                    $has_update    = $valid_cached && version_compare( $valid_cached['version'], $installed_ver, '>' );
                     $plugin_base   = ! empty( $config['base_url'] ) ? $config['base_url'] : $base_url;
                     $repo_url      = $plugin_base . '/' . $config['owner'] . '/' . $config['repo'];
                     $is_auto       = ( $config['source'] ?? '' ) === 'auto';

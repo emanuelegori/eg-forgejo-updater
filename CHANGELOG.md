@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.6.8] - 2026-05-24
+
+### Fixed
+- Warning PHP "Undefined array key version" in admin: il transient con sentinel `_failed` è truthy ma non ha la chiave `version` — aggiunto controllo `$valid_cached` che esclude i sentinel prima di accedere ai dati
+
+---
+
 ## [2.6.7] - 2026-05-24
 
 ### Fixed
