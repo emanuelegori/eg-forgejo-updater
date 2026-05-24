@@ -2,6 +2,15 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.6.5] - 2026-05-24
+
+### Aggiunto
+- Nuovo step checklist "Repository raggiungibile" prima del download del file PHP
+- Messaggi distinti per utenti non tecnici: repo non trovato, repo privato senza token, errore di rete, file PHP mancante
+- Il download del file PHP viene eseguito solo se il repository è confermato raggiungibile
+
+---
+
 ## [2.6.4] - 2026-05-24
 
 ### Fixed

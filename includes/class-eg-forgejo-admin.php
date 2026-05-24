@@ -227,27 +227,51 @@ class EG_Forgejo_Admin {
             $all_ok  = false;
         }
 
-        // Step 2 — Download file PHP (solo se URL valido)
-        $content  = null;
-        $file_url = '';
+        // Step 2 — Repository raggiungibile (solo se URL valido)
+        $repo_exists = false;
         if ( $parsed ) {
-            $file_url = "{$base_url}/api/v1/repos/{$owner}/{$repo}/raw/{$repo}.php?ref=main";
-            $response = wp_remote_get( $file_url, [ 'timeout' => 10 ] );
-            $http_code = is_wp_error( $response ) ? 0 : wp_remote_retrieve_response_code( $response );
+            $repo_api_url = "{$base_url}/api/v1/repos/{$owner}/{$repo}";
+            $repo_response = wp_remote_get( $repo_api_url, [ 'timeout' => 10 ] );
+            $repo_code     = is_wp_error( $repo_response ) ? 0 : wp_remote_retrieve_response_code( $repo_response );
 
-            if ( ! is_wp_error( $response ) && $http_code === 200 ) {
-                $content = wp_remote_retrieve_body( $response );
-                $steps[] = [ 'ok' => true,  'label' => 'Download file PHP',  'detail' => "<code>{$repo}/{$repo}.php</code> scaricato (HTTP 200)" ];
+            if ( is_wp_error( $repo_response ) ) {
+                $steps[] = [ 'ok' => false, 'label' => 'Repository raggiungibile', 'detail' => 'Errore di rete: ' . esc_html( $repo_response->get_error_message() ) ];
+                $all_ok  = false;
+            } elseif ( $repo_code === 200 ) {
+                $repo_exists = true;
+                $steps[] = [ 'ok' => true, 'label' => 'Repository raggiungibile', 'detail' => esc_html( "{$owner}/{$repo}" ) . ' trovato' ];
+            } elseif ( $repo_code === 404 ) {
+                $steps[] = [ 'ok' => false, 'label' => 'Repository raggiungibile', 'detail' => 'Repository non trovato. Controlla che l\'URL sia corretto. Se il repository è privato è necessario configurare il token in <code>wp-config.php</code>.' ];
+                $all_ok  = false;
             } else {
-                $detail  = is_wp_error( $response )
-                    ? 'Errore di rete: ' . esc_html( $response->get_error_message() )
-                    : "HTTP {$http_code} — repo non raggiungibile o file <code>{$repo}.php</code> non trovato nella root";
-                $steps[] = [ 'ok' => false, 'label' => 'Download file PHP',  'detail' => $detail ];
+                $steps[] = [ 'ok' => false, 'label' => 'Repository raggiungibile', 'detail' => "Il server ha risposto con un errore (HTTP {$repo_code}). Riprova più tardi." ];
                 $all_ok  = false;
             }
         }
 
-        // Step 3 — Header Plugin Name
+        // Step 3 — Download file PHP (solo se repo esiste)
+        $content = null;
+        if ( $repo_exists ) {
+            $file_url  = "{$base_url}/api/v1/repos/{$owner}/{$repo}/raw/{$repo}.php?ref=main";
+            $response  = wp_remote_get( $file_url, [ 'timeout' => 10 ] );
+            $http_code = is_wp_error( $response ) ? 0 : wp_remote_retrieve_response_code( $response );
+
+            if ( ! is_wp_error( $response ) && $http_code === 200 ) {
+                $content = wp_remote_retrieve_body( $response );
+                $steps[] = [ 'ok' => true,  'label' => 'Download file PHP', 'detail' => "<code>{$repo}/{$repo}.php</code> scaricato correttamente" ];
+            } elseif ( $http_code === 404 ) {
+                $steps[] = [ 'ok' => false, 'label' => 'Download file PHP', 'detail' => "File <code>{$repo}.php</code> non trovato nella root del repository. Il file principale del plugin deve chiamarsi come il repository." ];
+                $all_ok  = false;
+            } else {
+                $detail  = is_wp_error( $response )
+                    ? 'Errore di rete: ' . esc_html( $response->get_error_message() )
+                    : "Errore inatteso (HTTP {$http_code}). Riprova più tardi.";
+                $steps[] = [ 'ok' => false, 'label' => 'Download file PHP', 'detail' => $detail ];
+                $all_ok  = false;
+            }
+        }
+
+        // Step 4 — Header Plugin Name
         $headers = $content ? $this->parse_plugin_headers( $content ) : [];
         if ( $content ) {
             if ( ! empty( $headers['plugin_name'] ) ) {
@@ -258,7 +282,7 @@ class EG_Forgejo_Admin {
             }
         }
 
-        // Step 4 — Header Version
+        // Step 5 — Header Version
         if ( $content ) {
             if ( ! empty( $headers['version'] ) ) {
                 $steps[] = [ 'ok' => true,  'label' => 'Header Version',     'detail' => esc_html( $headers['version'] ) ];
@@ -268,7 +292,7 @@ class EG_Forgejo_Admin {
             }
         }
 
-        // Step 5 — Compatibilità EG Forgejo Updater
+        // Step 6 — Compatibilità EG Forgejo Updater
         if ( $content ) {
             if ( ! empty( $headers['forgejo_uri'] ) ) {
                 $steps[] = [ 'ok' => true,  'label' => 'Compatibilità Forgejo Updater', 'detail' => 'Header <code>Forgejo Plugin URI</code> presente' ];
