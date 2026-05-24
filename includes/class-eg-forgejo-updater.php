@@ -7,9 +7,11 @@ class EG_Forgejo_Updater {
 
     private EG_Forgejo_API $api;
     private array $plugins;
+    private array $request_cache = [];
 
-    const TRANSIENT_PREFIX = 'eg_fu_release_';
-    const CACHE_TTL        = 43200; // 12 ore
+    const TRANSIENT_PREFIX   = 'eg_fu_release_';
+    const CACHE_TTL          = 43200; // 12 ore
+    const CACHE_ERROR_TTL    = 300;   // 5 minuti — negative caching su errore API
 
     public function __construct() {
         $this->api     = new EG_Forgejo_API();
@@ -360,11 +362,18 @@ class EG_Forgejo_Updater {
      * Recupera la release da cache (transient) o dall'API Forgejo.
      */
     private function get_cached_release( string $plugin_file, array $config ): ?array {
+        // Memoization per la singola request — WP chiama inject_updates molte volte per pagina.
+        if ( array_key_exists( $plugin_file, $this->request_cache ) ) {
+            return $this->request_cache[ $plugin_file ];
+        }
+
         $key    = self::TRANSIENT_PREFIX . md5( $plugin_file );
         $cached = get_transient( $key );
 
         if ( $cached !== false ) {
-            return $cached;
+            // Sentinel di errore: API ha fallito di recente, non ri-tentare.
+            $result = ( is_array( $cached ) && isset( $cached['_failed'] ) ) ? null : $cached;
+            return $this->request_cache[ $plugin_file ] = $result;
         }
 
         $base_url    = $this->get_plugin_base_url( $config );
@@ -374,9 +383,12 @@ class EG_Forgejo_Updater {
 
         if ( $release ) {
             set_transient( $key, $release, self::CACHE_TTL );
+        } else {
+            // Negative caching: 5 minuti, evita hammering durante un outage Forgejo.
+            set_transient( $key, [ '_failed' => true ], self::CACHE_ERROR_TTL );
         }
 
-        return $release;
+        return $this->request_cache[ $plugin_file ] = $release;
     }
 
     /**

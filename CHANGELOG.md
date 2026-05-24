@@ -2,6 +2,14 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.6.7] - 2026-05-24
+
+### Fixed
+- Hammering API Forgejo: su errore (503/timeout) il transient non veniva salvato, causando fino a 10 chiamate HTTP identiche per plugin nella stessa request (WordPress invoca `site_transient_update_plugins` molte volte per pagina)
+- Fix a due livelli: `$request_cache` (memoization in-memory per la singola request, costo zero) + negative caching con sentinel `_failed` nel transient (blocca retry per 5 minuti dopo un outage Forgejo)
+
+---
+
 ## [2.6.6] - 2026-05-24
 
 ### Aggiunto
