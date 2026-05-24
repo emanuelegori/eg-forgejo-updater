@@ -279,7 +279,7 @@ class EG_Forgejo_Admin {
         }
 
         // Salva checklist nel transient per mostrarla nella pagina
-        $check_key = wp_generate_password( 12, false );
+        $check_key = strtolower( wp_generate_password( 12, false ) );
         set_transient( 'eg_fu_checks_' . $check_key, [
             'steps'    => $steps,
             'all_ok'   => $all_ok,
@@ -289,7 +289,7 @@ class EG_Forgejo_Admin {
         // Se tutto ok → salva anche dati anteprima
         if ( $all_ok && $content ) {
             $branch = ! empty( $headers['primary_branch'] ) ? $headers['primary_branch'] : 'main';
-            $preview_key = wp_generate_password( 12, false );
+            $preview_key = strtolower( wp_generate_password( 12, false ) );
             set_transient( 'eg_fu_preview_' . $preview_key, [
                 'plugin_name'  => $headers['plugin_name'],
                 'version'      => $headers['version'],

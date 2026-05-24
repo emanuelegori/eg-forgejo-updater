@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.6.3] - 2026-05-24
+
+### Fixed
+- Checklist non visibile: `wp_generate_password()` genera chiavi con maiuscole, `sanitize_key()` le converte in minuscolo — chiave diversa da quella salvata nel transient. Fix: `strtolower()` applicato alla chiave al momento della generazione
+
+---
+
 ## [2.6.2] - 2026-05-24
 
 ### Fixed
