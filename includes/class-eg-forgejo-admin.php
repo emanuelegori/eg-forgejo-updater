@@ -227,9 +227,29 @@ class EG_Forgejo_Admin {
             $all_ok  = false;
         }
 
-        // Step 2 — Repository raggiungibile (solo se URL valido)
-        $repo_exists = false;
+        // Step 2 — Istanza Forgejo/Gitea valida (solo se URL valido)
+        $is_forgejo = false;
         if ( $parsed ) {
+            $version_url      = "{$base_url}/api/v1/version";
+            $version_response = wp_remote_get( $version_url, [ 'timeout' => 10 ] );
+            $version_code     = is_wp_error( $version_response ) ? 0 : wp_remote_retrieve_response_code( $version_response );
+            $version_body     = ( $version_code === 200 ) ? json_decode( wp_remote_retrieve_body( $version_response ), true ) : null;
+
+            if ( $version_body && ! empty( $version_body['version'] ) ) {
+                $is_forgejo = true;
+                $steps[]    = [ 'ok' => true, 'label' => 'Istanza Forgejo/Gitea', 'detail' => 'Rilevata versione ' . esc_html( $version_body['version'] ) ];
+            } elseif ( is_wp_error( $version_response ) ) {
+                $steps[] = [ 'ok' => false, 'label' => 'Istanza Forgejo/Gitea', 'detail' => 'Errore di rete: ' . esc_html( $version_response->get_error_message() ) ];
+                $all_ok  = false;
+            } else {
+                $steps[] = [ 'ok' => false, 'label' => 'Istanza Forgejo/Gitea', 'detail' => 'L\'indirizzo inserito non sembra essere un\'istanza Forgejo o Gitea. Verifica l\'URL.' ];
+                $all_ok  = false;
+            }
+        }
+
+        // Step 3 — Repository raggiungibile (solo se istanza valida)
+        $repo_exists = false;
+        if ( $parsed && $is_forgejo ) {
             $repo_api_url = "{$base_url}/api/v1/repos/{$owner}/{$repo}";
             $repo_response = wp_remote_get( $repo_api_url, [ 'timeout' => 10 ] );
             $repo_code     = is_wp_error( $repo_response ) ? 0 : wp_remote_retrieve_response_code( $repo_response );
@@ -249,7 +269,7 @@ class EG_Forgejo_Admin {
             }
         }
 
-        // Step 3 — Download file PHP (solo se repo esiste)
+        // Step 4 — Download file PHP (solo se repo esiste)
         $content = null;
         if ( $repo_exists ) {
             $file_url  = "{$base_url}/api/v1/repos/{$owner}/{$repo}/raw/{$repo}.php?ref=main";
@@ -271,7 +291,7 @@ class EG_Forgejo_Admin {
             }
         }
 
-        // Step 4 — Header Plugin Name
+        // Step 5 — Header Plugin Name
         $headers = $content ? $this->parse_plugin_headers( $content ) : [];
         if ( $content ) {
             if ( ! empty( $headers['plugin_name'] ) ) {
@@ -282,7 +302,7 @@ class EG_Forgejo_Admin {
             }
         }
 
-        // Step 5 — Header Version
+        // Step 6 — Header Version
         if ( $content ) {
             if ( ! empty( $headers['version'] ) ) {
                 $steps[] = [ 'ok' => true,  'label' => 'Header Version',     'detail' => esc_html( $headers['version'] ) ];
@@ -292,7 +312,7 @@ class EG_Forgejo_Admin {
             }
         }
 
-        // Step 6 — Compatibilità EG Forgejo Updater
+        // Step 7 — Compatibilità EG Forgejo Updater
         if ( $content ) {
             if ( ! empty( $headers['forgejo_uri'] ) ) {
                 $steps[] = [ 'ok' => true,  'label' => 'Compatibilità Forgejo Updater', 'detail' => 'Header <code>Forgejo Plugin URI</code> presente' ];

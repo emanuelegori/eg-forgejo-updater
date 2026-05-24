@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.6.6] - 2026-05-24
+
+### Aggiunto
+- Nuovo step checklist "Istanza Forgejo/Gitea": verifica che l'host sia effettivamente un'istanza compatibile tramite `/api/v1/version`. Mostra la versione rilevata e blocca URL arbitrari o GitHub. Gli step successivi vengono eseguiti solo se questo passa.
+
+---
+
 ## [2.6.5] - 2026-05-24
 
 ### Aggiunto
