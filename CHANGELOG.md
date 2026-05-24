@@ -2,6 +2,22 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.6.0] - 2026-05-24
+
+### Modificato
+- Funzione "Aggiungi plugin manualmente" completamente reimplementata come installazione da repo Forgejo pubblico
+- Flusso a due step: verifica anteprima con conferma prima dell'installazione
+- Step 1: scarica `{repo}/{repo}.php`, parsa header WordPress, verifica presenza `Forgejo Plugin URI`
+- Step 2: mostra anteprima (nome, versione, autore, URL repo) e chiede conferma esplicita
+- Installazione tramite `Plugin_Upgrader` nativo WordPress (zip da `archive/main.zip`)
+- Messaggi di errore specifici per ogni caso: URL non valido, file non trovato, header mancante, sessione scaduta, errore installazione
+- Etichetta colonna "Sorgente" cambiata da "manuale" a "forgejo" per i plugin installati tramite updater
+
+### Rimosso
+- Form precedente con dropdown plugin installati e campi owner/repo separati (era inutile: i plugin con header vengono già auto-discovered)
+
+---
+
 ## [2.5.0] - 2026-04-06
 
 ### Corretto
