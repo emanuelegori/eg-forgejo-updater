@@ -151,7 +151,7 @@ class EG_Forgejo_Admin {
                                 placeholder="https://git.esempio.com/owner/nome-plugin"
                                 value="<?php echo esc_attr( $check_data['repo_url'] ?? '' ); ?>"
                                 style="width:100%">
-                            <p class="description">Esempio: <code>https://git.emanuelegori.uno/emanuelegori/eg-fediverso-box</code></p>
+                            <p class="description">Esempio: <code style="word-break:break-all">https://git.emanuelegori.uno/emanuelegori/eg-fediverso-box</code></p>
                         </td>
                     </tr>
                 </table>
