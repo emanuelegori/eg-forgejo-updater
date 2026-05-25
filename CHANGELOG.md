@@ -2,6 +2,15 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.7.0] - 2026-05-25
+
+### Changed
+- README.md: sezione "Aggiunta plugin" riscritta — documenta il nuovo flusso di installazione da URL Forgejo con checklist a 7 step
+- README.md: rimosso il vecchio metodo manuale con dropdown, sostituito con la nuova funzione di installazione diretta
+- README.md: tabella hook aggiornata con `eg_fu_preview` e `eg_fu_install` al posto di `eg_fu_add`
+
+---
+
 ## [2.6.9] - 2026-05-24
 
 ### Fixed

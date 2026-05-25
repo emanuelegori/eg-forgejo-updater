@@ -40,7 +40,7 @@ eg-forgejo-updater/
 2. Aggiungere `FORGEJO_ACCESS_TOKEN` in `wp-config.php` (necessario per repo privati)
 3. Attivare il plugin da Pannello di controllo > Plugin
 4. I plugin con header `Forgejo Plugin URI` o `Gitea Plugin URI` vengono rilevati automaticamente
-5. Per gli altri, andare in Plugin > Forgejo Updater e aggiungerli manualmente
+5. Per installare altri plugin da Forgejo, usare la funzione integrata descritta di seguito
 
 ---
 
@@ -152,27 +152,38 @@ Il plugin risolve questo tramite il filtro `upgrader_source_selection` che rinom
 
 ---
 
-## Aggiunta di un plugin da gestire
+## Installare un plugin da Forgejo
 
-### Metodo consigliato: auto-discovery
+EG Forgejo Updater permette di installare qualsiasi plugin pubblico ospitato su Forgejo direttamente da WordPress, senza scaricare zip, senza FTP, senza upload manuale.
 
-Aggiungere l'header nel file PHP principale del plugin:
+### Come fare
+
+1. Vai su **Plugin → Forgejo Updater**
+2. Nella sezione **"Installa plugin da Forgejo"**, incolla l'URL del repository
+3. Clicca **"Verifica e continua"**
+4. Il plugin esegue una checklist automatica:
+   - Formato URL valido
+   - Istanza Forgejo/Gitea riconosciuta
+   - Repository raggiungibile
+   - File PHP principale trovato
+   - Header `Plugin Name` e `Version` presenti
+   - Header `Forgejo Plugin URI` presente (necessario per gli aggiornamenti automatici)
+5. Se tutti i controlli passano, viene mostrata un'anteprima con nome, versione e autore
+6. Clicca **"Installa plugin"** per procedere
+7. Attiva il plugin dalla lista plugin
+
+Una volta installato, il plugin viene rilevato automaticamente dall'auto-discovery e riceverà gli aggiornamenti come tutti gli altri.
+
+### Aggiunta tramite header (auto-discovery)
+
+Per i plugin già installati con l'header nel file PHP principale:
 
 ```php
- * Gitea Plugin URI: https://git.esempio.com/owner/il-mio-plugin
+ * Forgejo Plugin URI: https://git.emanuelegori.uno/emanuelegori/repotest
  * Primary Branch: main
 ```
 
-Il plugin verra rilevato automaticamente al prossimo caricamento pagina.
-
-### Metodo alternativo: registrazione manuale
-
-Dalla pagina Plugin > Forgejo Updater, per plugin senza header:
-
-1. Selezionare il plugin dal menu a tendina
-2. Inserire l'**owner** del repo Forgejo
-3. Inserire il **nome del repository**
-4. Cliccare "Aggiungi plugin"
+Il plugin viene rilevato automaticamente al caricamento della pagina, senza nessuna configurazione aggiuntiva.
 
 ---
 
@@ -196,10 +207,11 @@ Il logo SVG è incorporato inline nel PHP (`get_forgejo_svg()`), senza file di a
 | `upgrader_source_selection` | Updater | Correzione nome cartella ZIP da zipball |
 | `upgrader_process_complete` | Updater | Svuotamento cache dopo aggiornamento completato |
 | `admin_menu` | Admin | Registrazione sottomenu in Plugin |
-| `admin_post_eg_fu_add` | Admin | Gestione form aggiunta plugin |
-| `admin_post_eg_fu_delete` | Admin | Gestione rimozione plugin |
+| `admin_post_eg_fu_preview` | Admin | Verifica URL repo e checklist compatibilità |
+| `admin_post_eg_fu_install` | Admin | Installazione plugin da zip Forgejo |
+| `admin_post_eg_fu_delete` | Admin | Rimozione plugin dalla lista |
 | `admin_post_eg_fu_check` | Admin | Forza controllo aggiornamenti immediato |
-| `admin_notices` | Admin | Notifiche feedback operazioni CRUD |
+| `admin_notices` | Admin | Notifiche feedback operazioni |
 
 ---
 
