@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.8.1] - 2026-05-27
+
+### Added
+- Link **Impostazioni** e **Documentazione** nella riga della lista plugin tramite `plugin_action_links_`
+
+---
+
 ## [2.8.0] - 2026-05-26
 
 ### Security

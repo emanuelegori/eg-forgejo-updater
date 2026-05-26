@@ -5,7 +5,7 @@
  * Description: Aggiornamenti automatici per plugin WordPress ospitati su Forgejo. Supporta auto-discovery tramite header e fallback ai tag.
  * Forgejo Plugin URI: https://git.emanuelegori.uno/emanuelegori/eg-forgejo-updater
  * Gitea Plugin URI: https://git.emanuelegori.uno/emanuelegori/eg-forgejo-updater
- * Version:     2.8.0
+ * Version:     2.8.1
  * Author:      Emanuele Gori
  * Author URI:  https://emanuelegori.uno
  * License:     GPL-2.0-or-later
@@ -17,12 +17,20 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'EG_FU_VERSION', '2.8.0' );
+define( 'EG_FU_VERSION', '2.8.1' );
 define( 'EG_FU_PATH', plugin_dir_path( __FILE__ ) );
 
 require_once EG_FU_PATH . 'includes/class-eg-forgejo-api.php';
 require_once EG_FU_PATH . 'includes/class-eg-forgejo-updater.php';
 require_once EG_FU_PATH . 'includes/class-eg-forgejo-admin.php';
+
+add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), 'eg_fu_action_links' );
+function eg_fu_action_links( array $links ): array {
+    $settings = '<a href="' . esc_url( admin_url( 'plugins.php?page=eg-forgejo-updater' ) ) . '">' . __( 'Impostazioni', 'eg-forgejo-updater' ) . '</a>';
+    $docs     = '<a href="https://git.emanuelegori.uno/emanuelegori/eg-forgejo-updater" target="_blank">' . __( 'Documentazione', 'eg-forgejo-updater' ) . '</a>';
+    array_unshift( $links, $docs, $settings );
+    return $links;
+}
 
 add_action( 'plugins_loaded', function () {
     $GLOBALS['eg_forgejo_updater'] = new EG_Forgejo_Updater();
