@@ -58,6 +58,10 @@ I plugin con header Forgejo Plugin URI nel file PHP principale vengono rilevati 
 
 4. Andare in Plugin > Forgejo Updater per installare plugin da Forgejo o verificare lo stato degli aggiornamenti
 
+= Come creo il token FORGEJO_ACCESS_TOKEN? =
+
+Nell'istanza Forgejo: Impostazioni > Applicazioni > Gestisci token di accesso. Creare un token con permesso Repository: Lettura, tutto il resto su Nessun accesso. Non serve un account amministratore.
+
 = Configurazione opzionale =
 
 `FORGEJO_BASE_URL` permette di usare URL brevi negli header dei plugin (owner/repo invece dell'URL completo). Non e necessaria se i plugin usano l'URL completo nell'header.

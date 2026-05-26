@@ -56,6 +56,17 @@ define( 'FORGEJO_ACCESS_TOKEN', 'il_tuo_token_qui' );
 define( 'FORGEJO_BASE_URL', 'https://git.esempio.com' );
 ```
 
+### Come creare FORGEJO_ACCESS_TOKEN
+
+1. Accedere all'istanza Forgejo con il proprio account
+2. Andare in **Impostazioni → Applicazioni → Gestisci token di accesso**
+3. Creare un nuovo token con i seguenti permessi:
+   - **Repository → Lettura** (per leggere file raw e scaricare ZIP)
+   - Tutto il resto: Nessun accesso
+4. Copiare il token generato e incollarlo in `wp-config.php`
+
+Non serve un account amministratore: è sufficiente l'account proprietario dei repository da gestire.
+
 ### Note sulla costante FORGEJO_ACCESS_TOKEN
 
 Necessaria per repo privati. Il token viene usato in due punti:
