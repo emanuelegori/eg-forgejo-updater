@@ -81,7 +81,7 @@ class EG_Forgejo_Updater {
                 'owner'       => $parsed['owner'],
                 'repo'        => $parsed['repo'],
                 'base_url'    => $parsed['base_url'],
-                'branch'      => ! empty( $extra['primary_branch'] ) ? $extra['primary_branch'] : 'main',
+                'branch'      => $this->sanitize_branch( $extra['primary_branch'] ?? '' ),
                 'remote_file' => basename( $plugin_file ),
                 'name'        => $plugin_data['Name'],
                 'source'      => 'auto',
@@ -261,16 +261,33 @@ class EG_Forgejo_Updater {
 
     /**
      * Aggiunge il token di autenticazione alle richieste verso istanze Forgejo conosciute.
+     * Confronta host + scheme + port per evitare prefix-match su domini contigui.
      */
     public function add_auth_header( array $args, string $url ): array {
         if ( ! $this->api->has_token() ) {
             return $args;
         }
 
+        $req = wp_parse_url( $url );
+        if ( empty( $req['host'] ) || ( $req['scheme'] ?? '' ) !== 'https' ) {
+            return $args;
+        }
+
         $known_bases = $this->get_known_base_urls();
 
         foreach ( $known_bases as $base ) {
-            if ( ! empty( $base ) && strpos( $url, $base ) === 0 ) {
+            if ( empty( $base ) ) {
+                continue;
+            }
+            $parsed_base = wp_parse_url( $base );
+            if ( empty( $parsed_base['host'] ) ) {
+                continue;
+            }
+            if (
+                strcasecmp( $req['host'], $parsed_base['host'] ) === 0 &&
+                ( $req['scheme'] ?? 'https' ) === ( $parsed_base['scheme'] ?? 'https' ) &&
+                ( $req['port'] ?? null ) === ( $parsed_base['port'] ?? null )
+            ) {
                 if ( ! isset( $args['headers'] ) ) {
                     $args['headers'] = [];
                 }
@@ -403,6 +420,21 @@ class EG_Forgejo_Updater {
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
         }
         return get_plugins();
+    }
+
+    /**
+     * Valida un nome di branch contro una whitelist sicura.
+     * Rifiuta path traversal (../) e caratteri non ammessi nei nomi git.
+     */
+    private function sanitize_branch( string $branch ): string {
+        if (
+            $branch !== '' &&
+            preg_match( '/^[A-Za-z0-9._\-]+(?:\/[A-Za-z0-9._\-]+)*$/', $branch ) &&
+            strpos( $branch, '..' ) === false
+        ) {
+            return $branch;
+        }
+        return 'main';
     }
 
     private function get_forgejo_svg(): string {

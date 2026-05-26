@@ -172,16 +172,22 @@ class EG_Forgejo_API {
      */
     private function readme_to_html( string $text ): string {
         // = Titolo = → <h4>
-        $text = preg_replace( '/^=\s+(.+?)\s+=/m', '<h4>$1</h4>', $text );
+        $text = preg_replace_callback( '/^=\s+(.+?)\s+=/m', function ( $m ) {
+            return '<h4>' . esc_html( $m[1] ) . '</h4>';
+        }, $text );
 
         // Righe che iniziano con * → lista.
         $text = preg_replace_callback( '/((?:^\*\s+.+$\n?)+)/m', function ( $match ) {
-            $items = preg_replace( '/^\*\s+(.+)$/m', '<li>$1</li>', trim( $match[1] ) );
+            $items = preg_replace_callback( '/^\*\s+(.+)$/m', function ( $m ) {
+                return '<li>' . esc_html( $m[1] ) . '</li>';
+            }, trim( $match[1] ) );
             return '<ul>' . $items . '</ul>';
         }, $text );
 
         // Backtick inline → <code>.
-        $text = preg_replace( '/`([^`]+)`/', '<code>$1</code>', $text );
+        $text = preg_replace_callback( '/`([^`]+)`/', function ( $m ) {
+            return '<code>' . esc_html( $m[1] ) . '</code>';
+        }, $text );
 
         // Paragrafi (doppio a capo).
         $text = preg_replace( '/\n{2,}/', '</p><p>', trim( $text ) );
@@ -198,26 +204,38 @@ class EG_Forgejo_API {
      */
     private function markdown_to_html( string $text ): string {
         // ### Titolo → <h4>, #### Titolo → <h5>
-        $text = preg_replace( '/^####\s+(.+)$/m', '<h5>$1</h5>', $text );
-        $text = preg_replace( '/^###\s+(.+)$/m', '<h4>$1</h4>', $text );
+        $text = preg_replace_callback( '/^####\s+(.+)$/m', function ( $m ) {
+            return '<h5>' . esc_html( $m[1] ) . '</h5>';
+        }, $text );
+        $text = preg_replace_callback( '/^###\s+(.+)$/m', function ( $m ) {
+            return '<h4>' . esc_html( $m[1] ) . '</h4>';
+        }, $text );
 
         // **grassetto**
-        $text = preg_replace( '/\*\*(.+?)\*\*/', '<strong>$1</strong>', $text );
+        $text = preg_replace_callback( '/\*\*(.+?)\*\*/', function ( $m ) {
+            return '<strong>' . esc_html( $m[1] ) . '</strong>';
+        }, $text );
 
         // Righe che iniziano con * o - → lista.
         $text = preg_replace_callback( '/((?:^[*-]\s+.+$\n?)+)/m', function ( $match ) {
-            $items = preg_replace( '/^[*-]\s+(.+)$/m', '<li>$1</li>', trim( $match[1] ) );
+            $items = preg_replace_callback( '/^[*-]\s+(.+)$/m', function ( $m ) {
+                return '<li>' . esc_html( $m[1] ) . '</li>';
+            }, trim( $match[1] ) );
             return '<ul>' . $items . '</ul>';
         }, $text );
 
         // Righe che iniziano con 1. 2. → lista ordinata.
         $text = preg_replace_callback( '/((?:^\d+\.\s+.+$\n?)+)/m', function ( $match ) {
-            $items = preg_replace( '/^\d+\.\s+(.+)$/m', '<li>$1</li>', trim( $match[1] ) );
+            $items = preg_replace_callback( '/^\d+\.\s+(.+)$/m', function ( $m ) {
+                return '<li>' . esc_html( $m[1] ) . '</li>';
+            }, trim( $match[1] ) );
             return '<ol>' . $items . '</ol>';
         }, $text );
 
         // Backtick inline → <code>.
-        $text = preg_replace( '/`([^`]+)`/', '<code>$1</code>', $text );
+        $text = preg_replace_callback( '/`([^`]+)`/', function ( $m ) {
+            return '<code>' . esc_html( $m[1] ) . '</code>';
+        }, $text );
 
         // Blocchi di codice indentati (4 spazi).
         $text = preg_replace_callback( '/((?:^    .+$\n?)+)/m', function ( $match ) {
@@ -226,7 +244,9 @@ class EG_Forgejo_API {
         }, $text );
 
         // [testo](url) → link.
-        $text = preg_replace( '/\[([^\]]+)\]\(([^)]+)\)/', '<a href="$2">$1</a>', $text );
+        $text = preg_replace_callback( '/\[([^\]]+)\]\(([^)]+)\)/', function ( $m ) {
+            return '<a href="' . esc_url( $m[2] ) . '">' . esc_html( $m[1] ) . '</a>';
+        }, $text );
 
         // Paragrafi (doppio a capo).
         $text = preg_replace( '/\n{2,}/', '</p><p>', trim( $text ) );
@@ -264,8 +284,9 @@ class EG_Forgejo_API {
      */
     private function build_request_args( string $accept ): array {
         $args = [
-            'timeout' => 10,
-            'headers' => [
+            'timeout'     => 10,
+            'redirection' => 0,
+            'headers'     => [
                 'Accept' => $accept,
             ],
         ];

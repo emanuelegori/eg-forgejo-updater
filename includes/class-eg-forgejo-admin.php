@@ -218,13 +218,19 @@ class EG_Forgejo_Admin {
         $steps    = [];
         $all_ok   = true;
 
-        // Step 1 — Formato URL
+        // Step 1 — Formato URL + validazione host (anti-SSRF)
         $parsed = $this->parse_repo_url( $repo_url );
         if ( $parsed ) {
             [ 'base_url' => $base_url, 'owner' => $owner, 'repo' => $repo ] = $parsed;
-            $steps[] = [ 'ok' => true,  'label' => 'Formato URL',        'detail' => esc_html( "{$base_url}/{$owner}/{$repo}" ) ];
+            if ( ! $this->is_safe_host( $base_url ) ) {
+                $steps[] = [ 'ok' => false, 'label' => 'Formato URL', 'detail' => 'L\'host non è raggiungibile o punta a un indirizzo privato/riservato.' ];
+                $all_ok  = false;
+                $parsed  = null;
+            } else {
+                $steps[] = [ 'ok' => true, 'label' => 'Formato URL', 'detail' => esc_html( "{$base_url}/{$owner}/{$repo}" ) ];
+            }
         } else {
-            $steps[] = [ 'ok' => false, 'label' => 'Formato URL',        'detail' => 'URL non valido. Formato atteso: <code>https://git.esempio.com/owner/repo</code>' ];
+            $steps[] = [ 'ok' => false, 'label' => 'Formato URL', 'detail' => 'URL non valido. Formato atteso: <code>https://git.esempio.com/owner/repo</code>' ];
             $all_ok  = false;
         }
 
@@ -337,7 +343,7 @@ class EG_Forgejo_Admin {
 
         // Se tutto ok → salva anche dati anteprima
         if ( $all_ok && $content ) {
-            $branch = ! empty( $headers['primary_branch'] ) ? $headers['primary_branch'] : 'main';
+            $branch = $this->sanitize_branch( $headers['primary_branch'] ?? '' );
             $preview_key = strtolower( wp_generate_password( 12, false ) );
             set_transient( 'eg_fu_preview_' . $preview_key, [
                 'plugin_name'  => $headers['plugin_name'],
@@ -402,7 +408,7 @@ class EG_Forgejo_Admin {
     }
 
     public function handle_delete(): void {
-        if ( ! current_user_can( 'manage_options' ) ) {
+        if ( ! current_user_can( 'install_plugins' ) ) {
             wp_die( 'Accesso non autorizzato.' );
         }
 
@@ -428,7 +434,7 @@ class EG_Forgejo_Admin {
     }
 
     public function handle_check(): void {
-        if ( ! current_user_can( 'manage_options' ) ) {
+        if ( ! current_user_can( 'install_plugins' ) ) {
             wp_die( 'Accesso non autorizzato.' );
         }
 
@@ -466,7 +472,7 @@ class EG_Forgejo_Admin {
         if ( isset( $_GET['eg_fu_installed'] ) ) {
             printf(
                 '<div class="notice notice-success is-dismissible"><p>Plugin <strong>%s</strong> installato correttamente. Attivalo dalla <a href="%s">lista plugin</a>.</p></div>',
-                esc_html( urldecode( $_GET['eg_fu_installed'] ) ),
+                esc_html( wp_unslash( $_GET['eg_fu_installed'] ) ),
                 esc_url( admin_url( 'plugins.php' ) )
             );
         }
@@ -490,6 +496,35 @@ class EG_Forgejo_Admin {
     }
 
     // --- Helpers ---
+
+    /**
+     * Verifica che l'host dell'URL non punti a indirizzi privati/loopback/link-local.
+     * Mitiga SSRF: risolve DNS e rifiuta IP non routable.
+     * Nota: TOCTOU residuo (DNS rebinding) — riduce la superficie ma non elimina il rischio.
+     */
+    private function is_safe_host( string $url ): bool {
+        $host = wp_parse_url( $url, PHP_URL_HOST );
+        if ( ! $host ) {
+            return false;
+        }
+
+        // IPv6 literal: [::1] → ::1
+        if ( preg_match( '/^\[(.+)\]$/', $host, $m ) ) {
+            $ip = $m[1];
+        } else {
+            $ip = gethostbyname( $host );
+            // gethostbyname ritorna l'input invariato se la risoluzione fallisce
+            if ( $ip === $host && ! filter_var( $host, FILTER_VALIDATE_IP ) ) {
+                return false;
+            }
+        }
+
+        return (bool) filter_var(
+            $ip,
+            FILTER_VALIDATE_IP,
+            FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
+        );
+    }
 
     /**
      * Parsa URL repo Forgejo → base_url, owner, repo.
@@ -545,6 +580,17 @@ class EG_Forgejo_Admin {
         }
 
         return $result;
+    }
+
+    private function sanitize_branch( string $branch ): string {
+        if (
+            $branch !== '' &&
+            preg_match( '/^[A-Za-z0-9._\-]+(?:\/[A-Za-z0-9._\-]+)*$/', $branch ) &&
+            strpos( $branch, '..' ) === false
+        ) {
+            return $branch;
+        }
+        return 'main';
     }
 
     private function render_config_status( string $base_url, bool $has_base, bool $has_token ): void {

@@ -2,6 +2,20 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.8.0] - 2026-05-26
+
+### Security
+
+- **H1** — Token leak per prefix-match permissivo: `add_auth_header` ora confronta host + scheme + port con `wp_parse_url` invece di un prefix-match su stringa. Impedisce l'invio del token a domini contigui (es. `git.example.com.attacker.tld`).
+- **H2** — Token leak via redirect cross-host: `build_request_args` imposta `redirection => 0`. Il token non viene più inviato a host terzi in seguito a redirect 3xx da Forgejo.
+- **M1** — SSRF nel form di installazione: prima di ogni richiesta HTTP in `handle_preview`, l'host viene risolto e rifiutato se punta a indirizzi privati, loopback o link-local (`gethostbyname` + `FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE`).
+- **M2** — Branch attaccante-controllato: `primary_branch` letto da header remoto viene ora validato con whitelist `^[A-Za-z0-9._\-]+(?:/[A-Za-z0-9._\-]+)*$`. Valori non conformi fanno fallback a `main`. Applicato sia in auto-discovery sia nel form di installazione.
+- **L1** — Markdown→HTML: tutti i `preg_replace` con `$1`/`$2` convertiti a `preg_replace_callback` con `esc_html`/`esc_url`. Difesa in profondità rispetto a `wp_kses`.
+- **L2** — `urldecode()` doppio su `$_GET['eg_fu_installed']` rimosso (anti-pattern double-decode); aggiunto `wp_unslash()`.
+- **L3** — Capability mismatch: `handle_delete` e `handle_check` ora richiedono `install_plugins` invece di `manage_options`, coerente con `handle_install`.
+
+---
+
 ## [2.7.0] - 2026-05-25
 
 ### Changed
