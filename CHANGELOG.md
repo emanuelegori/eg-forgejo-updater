@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.8.3] - 2026-05-27
+
+### Fixed
+- `add_auth_header` sovrascriveva incondizionatamente l'header `Authorization` per qualsiasi richiesta verso l'istanza Forgejo, anche quando il chiamante aveva già impostato un proprio token. Questo causava il fallimento di eg-forgejo-registration: il suo `FORGEJO_REGISTRATION_TOKEN` (scope `write:admin`) veniva sostituito da `FORGEJO_ACCESS_TOKEN` dell'updater (scope solo lettura) → risposta 403 dall'API. Fix: il token viene aggiunto solo se `Authorization` non è già presente nella richiesta.
+
+---
+
 ## [2.8.2] - 2026-05-27
 
 ### Changed

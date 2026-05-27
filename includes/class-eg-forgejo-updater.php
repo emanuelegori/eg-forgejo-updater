@@ -291,7 +291,9 @@ class EG_Forgejo_Updater {
                 if ( ! isset( $args['headers'] ) ) {
                     $args['headers'] = [];
                 }
-                $args['headers']['Authorization'] = 'token ' . $this->api->get_token();
+                if ( empty( $args['headers']['Authorization'] ) ) {
+                    $args['headers']['Authorization'] = 'token ' . $this->api->get_token();
+                }
                 break;
             }
         }
