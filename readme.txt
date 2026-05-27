@@ -4,7 +4,7 @@ Tags: forgejo, gitea, updater, self-hosted, aggiornamenti
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.0
-Stable tag: 2.8.1
+Stable tag: 2.8.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -64,9 +64,7 @@ Nell'istanza Forgejo: Impostazioni > Applicazioni > Gestisci token di accesso. C
 
 = Configurazione opzionale =
 
-`FORGEJO_BASE_URL` permette di usare URL brevi negli header dei plugin (owner/repo invece dell'URL completo). Non e necessaria se i plugin usano l'URL completo nell'header.
-
-`define( 'FORGEJO_BASE_URL', 'https://git.esempio.com' );`
+`FORGEJO_BASE_URL` e deprecata. L'header `Forgejo Plugin URI` deve sempre contenere l'URL completo del repository — il base URL viene ricavato automaticamente. Definire questa costante lega il plugin a un URL specifico e compromette la portabilita in caso di cambio istanza Forgejo.
 
 == Frequently Asked Questions ==
 

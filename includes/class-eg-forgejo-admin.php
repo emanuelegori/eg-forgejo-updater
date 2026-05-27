@@ -596,7 +596,6 @@ class EG_Forgejo_Admin {
     private function render_config_status( string $base_url, bool $has_base, bool $has_token ): void {
         $ok   = '<span style="color:#008a20">&#10003;</span>';
         $warn = '<span style="color:#d63638">&#10007;</span>';
-        $na   = '<span style="color:#888">&#8212;</span>';
         ?>
         <div style="background:#fff;border:1px solid #ccd0d4;border-left:4px solid <?php echo $has_token ? '#008a20' : '#d63638'; ?>;padding:10px 14px;margin-top:16px;border-radius:2px">
             <strong>Token:</strong>&nbsp;
@@ -604,13 +603,6 @@ class EG_Forgejo_Admin {
                 <?php echo $ok; ?> Configurato — repo privati supportati
             <?php else: ?>
                 <?php echo $warn; ?> <code>FORGEJO_ACCESS_TOKEN</code> non definita in <code>wp-config.php</code> — solo repo pubblici
-            <?php endif; ?>
-            &nbsp;&nbsp;|&nbsp;&nbsp;
-            <strong>FORGEJO_BASE_URL:</strong>&nbsp;
-            <?php if ( $has_base ): ?>
-                <?php echo $ok; ?> <code><?php echo esc_html( $base_url ); ?></code>
-            <?php else: ?>
-                <?php echo $na; ?> Non definita — i plugin devono avere l'header <code>Forgejo Plugin URI</code> con URL completo
             <?php endif; ?>
         </div>
         <?php

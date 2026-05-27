@@ -2,6 +2,14 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.8.2] - 2026-05-27
+
+### Changed
+- Rimosso indicatore visivo `FORGEJO_BASE_URL` dalla pagina admin — la costante è deprecata, l'URL completo nell'header `Forgejo Plugin URI` è sufficiente e garantisce portabilità in caso di cambio istanza
+- README.md e readme.txt: `FORGEJO_BASE_URL` documentata come deprecata con spiegazione del motivo
+
+---
+
 ## [2.8.1] - 2026-05-27
 
 ### Added

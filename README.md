@@ -78,7 +78,7 @@ Il token viene aggiunto **solo** alle richieste verso URL Forgejo conosciuti (da
 
 ### Note sulla costante FORGEJO_BASE_URL
 
-Opzionale dalla versione 2.0. Se i plugin hanno l'header `Forgejo Plugin URI` con URL completo (es. `https://git.esempio.com/owner/repo`), il base URL viene ricavato automaticamente. Resta utile per i plugin aggiunti manualmente senza header.
+**Deprecata.** L'header `Forgejo Plugin URI` deve sempre contenere l'URL completo del repository (es. `https://git.esempio.com/owner/repo`) — il base URL viene ricavato automaticamente da lì. Definire `FORGEJO_BASE_URL` in `wp-config.php` non è necessario e lega il plugin a un URL specifico, compromettendo la portabilità in caso di cambio istanza Forgejo.
 
 ## Auto-discovery dei plugin
 
