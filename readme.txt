@@ -1,6 +1,6 @@
 === EG Forgejo Updater ===
 Contributors: emanuelegori
-Tags: forgejo, gitea, updater, self-hosted, aggiornamenti
+Tags: forgejo, gitea, updater, self-hosted, updates
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.0
@@ -8,147 +8,147 @@ Stable tag: 2.8.3
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Aggiornamenti automatici e installazione di plugin WordPress ospitati su Forgejo, direttamente dalla dashboard.
+Automatic updates and installation of WordPress plugins hosted on Forgejo, directly from the dashboard.
 
 == Description ==
 
-EG Forgejo Updater permette di installare e aggiornare automaticamente i plugin WordPress ospitati su un'istanza Forgejo self-hosted, senza scaricare zip, senza FTP, senza upload manuale.
+EG Forgejo Updater lets you install and automatically update WordPress plugins hosted on a self-hosted Forgejo instance, without downloading ZIPs, without FTP, without manual upload.
 
-Sostituto leggero di Git Updater: nessun banner pubblicitario, nessun problema di compatibilita con Redis Object Cache, token salvato in wp-config.php una volta sola.
+A lightweight replacement for Git Updater: no ad banners, no Redis Object Cache compatibility issues, token saved in wp-config.php once and for all.
 
-= Installazione plugin da Forgejo =
+= Install plugins from Forgejo =
 
-La funzione principale del plugin: installa qualsiasi plugin pubblico ospitato su Forgejo in tre passi.
+The main feature of the plugin: install any public plugin hosted on Forgejo in three steps.
 
-1. Copia l'URL del repository (es. https://git.emanuelegori.uno/emanuelegori/repotest)
-2. Incollalo nella sezione "Installa plugin da Forgejo" e clicca "Verifica e continua"
-3. Il plugin esegue una checklist automatica e mostra un'anteprima con nome, versione e autore
-4. Clicca "Installa plugin" per completare
+1. Copy the repository URL (e.g. https://git.emanuelegori.uno/emanuelegori/repotest)
+2. Paste it into the "Install plugin from Forgejo" section and click "Verify and continue"
+3. The plugin runs an automatic checklist and shows a preview with name, version and author
+4. Click "Install plugin" to finish
 
-Nessun zip da scaricare. Nessun FTP. Nessun upload manuale.
+No ZIP to download. No FTP. No manual upload.
 
-= Aggiornamenti automatici =
+= Automatic updates =
 
-I plugin con header Forgejo Plugin URI nel file PHP principale vengono rilevati automaticamente e aggiornati come i plugin del repository ufficiale WordPress.
+Plugins with a Forgejo Plugin URI header in the main PHP file are detected automatically and updated like plugins from the official WordPress repository.
 
-= Altre funzionalita =
+= Other features =
 
-- Rilevamento automatico plugin tramite header (auto-discovery)
-- Supporto repo pubblici e privati (con token di accesso)
-- Checklist di compatibilita con 7 controlli prima dell'installazione
-- Pagina amministrazione con versione installata e remota per ogni plugin
-- Cache intelligente con transient WordPress (TTL 12 ore)
-- Icona Forgejo nella lista plugin con link diretto al repository
-- Popup "Visualizza dettagli" con changelog e readme dal repo
-- Compatibile con Redis Object Cache
+- Automatic plugin detection via header (auto-discovery)
+- Public and private repos supported (with access token)
+- Compatibility checklist with 7 checks before installation
+- Admin page showing installed and remote version for each plugin
+- Smart cache with WordPress transients (12-hour TTL)
+- Forgejo icon in the plugin list with a direct link to the repository
+- "View details" popup with changelog and readme from the repo
+- Compatible with Redis Object Cache
 
-= Requisiti =
+= Requirements =
 
-- WordPress 6.0 o superiore
-- PHP 8.0 o superiore
-- Istanza Forgejo o Gitea accessibile via HTTPS
+- WordPress 6.0 or later
+- PHP 8.0 or later
+- Forgejo or Gitea instance reachable over HTTPS
 
 == Installation ==
 
-1. Caricare la cartella `eg-forgejo-updater/` in `wp-content/plugins/`
-2. Attivare il plugin da Plugin > Plugin installati
-3. Per repo privati, aggiungere in `wp-config.php`:
+1. Upload the `eg-forgejo-updater/` folder to `wp-content/plugins/`
+2. Activate the plugin from Plugins > Installed Plugins
+3. For private repos, add the following to `wp-config.php`:
 
-`define( 'FORGEJO_ACCESS_TOKEN', 'il_tuo_token' );`
+`define( 'FORGEJO_ACCESS_TOKEN', 'your_token' );`
 
-4. Andare in Plugin > Forgejo Updater per installare plugin da Forgejo o verificare lo stato degli aggiornamenti
+4. Go to Plugins > Forgejo Updater to install plugins from Forgejo or check the update status
 
-= Come creo il token FORGEJO_ACCESS_TOKEN? =
+= How do I create the FORGEJO_ACCESS_TOKEN? =
 
-Nell'istanza Forgejo: Impostazioni > Applicazioni > Gestisci token di accesso. Creare un token con permesso Repository: Lettura, tutto il resto su Nessun accesso. Non serve un account amministratore.
+On the Forgejo instance: Settings > Applications > Manage Access Tokens. Create a token with Repository: Read permission, everything else on No access. An administrator account is not required.
 
-= Configurazione opzionale =
+= Optional configuration =
 
-`FORGEJO_BASE_URL` e deprecata. L'header `Forgejo Plugin URI` deve sempre contenere l'URL completo del repository — il base URL viene ricavato automaticamente. Definire questa costante lega il plugin a un URL specifico e compromette la portabilita in caso di cambio istanza Forgejo.
+`FORGEJO_BASE_URL` is deprecated. The `Forgejo Plugin URI` header should always contain the full repository URL — the base URL is derived automatically. Defining this constant ties the plugin to a specific URL and hurts portability if the Forgejo instance changes.
 
 == Frequently Asked Questions ==
 
-= Come installo un plugin da Forgejo? =
+= How do I install a plugin from Forgejo? =
 
-Vai su Plugin > Forgejo Updater, incolla l'URL del repository nella sezione "Installa plugin da Forgejo" e clicca "Verifica e continua". Il plugin controlla la compatibilita e mostra un'anteprima prima di procedere.
+Go to Plugins > Forgejo Updater, paste the repository URL into the "Install plugin from Forgejo" section and click "Verify and continue". The plugin checks compatibility and shows a preview before proceeding.
 
-= Il plugin da installare deve rispettare dei requisiti? =
+= Does the plugin to be installed have to meet any requirements? =
 
-Si. Il file PHP principale deve chiamarsi come il repository (es. repotest/repotest.php) e deve contenere gli header Plugin Name, Version e Forgejo Plugin URI. Quest'ultimo e necessario per ricevere gli aggiornamenti automatici.
+Yes. The main PHP file must be named like the repository (e.g. repotest/repotest.php) and must contain the Plugin Name, Version and Forgejo Plugin URI headers. The latter is required to receive automatic updates.
 
-= Perche le credenziali sono in wp-config.php e non nel database? =
+= Why are credentials in wp-config.php and not in the database? =
 
-Salvare credenziali nel database WordPress le espone a plugin malevoli o dump del database. wp-config.php e al di fuori del webroot in configurazioni standard e non viene mai servito dal web server.
+Saving credentials in the WordPress database exposes them to malicious plugins or database dumps. wp-config.php lies outside the webroot in standard configurations and is never served by the web server.
 
-= E compatibile con Redis Object Cache? =
+= Is it compatible with Redis Object Cache? =
 
-Si. I transient vengono gestiti tramite le funzioni native di WordPress che funzionano trasparentemente con Redis.
+Yes. Transients are handled through native WordPress functions, which work transparently with Redis.
 
-= Ogni quanto vengono controllati gli aggiornamenti? =
+= How often are updates checked? =
 
-Ogni 12 ore automaticamente, oppure immediatamente cliccando "Controlla aggiornamenti ora" nella pagina del plugin.
+Every 12 hours automatically, or immediately by clicking "Check for updates now" on the plugin page.
 
-= Serve creare release o tag su Forgejo per ogni versione? =
+= Do I need to create releases or tags on Forgejo for every version? =
 
-No. La versione remota viene letta direttamente dall'header Version: del file PHP sul branch principale. Basta aggiornare la versione e fare push.
+No. The remote version is read directly from the Version: header of the PHP file on the primary branch. Just update the version and push.
 
 == Changelog ==
 
 = 2.7.0 - 2026-05-25 =
-* Changed: readme.txt e README.md aggiornati con documentazione della nuova funzione di installazione
+* Changed: readme.txt and README.md updated with documentation for the new install feature
 
 = 2.6.9 - 2026-05-25 =
-* Fixed: HTTP 401 su /api/v1/version ora riconosciuto come istanza Forgejo valida con token errato
+* Fixed: HTTP 401 on /api/v1/version is now recognized as a valid Forgejo instance with a wrong token
 
 = 2.6.6 - 2026-05-25 =
-* Added: verifica istanza Forgejo/Gitea tramite /api/v1/version nella checklist
+* Added: Forgejo/Gitea instance verification via /api/v1/version in the checklist
 
 = 2.6.5 - 2026-05-25 =
-* Added: step separato "Repository raggiungibile" con messaggi chiari per utenti non tecnici
+* Added: separate "Repository reachable" step with clear messages for non-technical users
 
 = 2.6.3 - 2026-05-24 =
-* Fixed: checklist invisibile per conflitto maiuscole nella chiave transient
+* Fixed: checklist invisible due to a case conflict in the transient key
 
 = 2.6.1 - 2026-05-24 =
-* Added: checklist di verifica step-by-step nel form installazione
+* Added: step-by-step verification checklist in the install form
 
 = 2.6.0 - 2026-05-24 =
-* Changed: nuova funzione installazione plugin da URL Forgejo con anteprima e conferma
-* Added: flusso a due step con checklist compatibilita
-* Added: installazione tramite Plugin_Upgrader nativo WordPress
+* Changed: new install-plugin-from-Forgejo-URL feature with preview and confirmation
+* Added: two-step flow with compatibility checklist
+* Added: installation via native WordPress Plugin_Upgrader
 
 = 2.5.0 =
-* Popup dettagli mostra tutte le sezioni del readme.txt
+* Details popup shows all sections of the readme.txt
 
 = 2.4.0 =
-* Supporto readme.txt in formato Markdown
+* readme.txt Markdown format support
 
 = 2.3.0 =
-* Popup "Visualizza dettagli" con descrizione, changelog e FAQ dal readme.txt
+* "View details" popup with description, changelog and FAQ from readme.txt
 
 = 2.2.0 =
-* Rimossa chiamata a /releases/latest: una sola chiamata API per plugin
+* Removed the /releases/latest call: one single API call per plugin
 
 = 2.1.0 =
-* Versione remota letta dal file sorgente sul branch — non servono release o tag
+* Remote version read from the source file on the branch — no releases or tags needed
 
 = 2.0.0 =
-* Auto-discovery: rileva plugin con header Forgejo Plugin URI o Gitea Plugin URI
+* Auto-discovery: detects plugins with the Forgejo Plugin URI or Gitea Plugin URI header
 
 = 1.0.0 =
-* Prima versione
+* First version
 
 == Upgrade Notice ==
 
 = 2.7.0 =
-Documentazione aggiornata. Nessuna modifica al codice.
+Documentation updated. No code changes.
 
 = 2.6.0 =
-Nuova funzione: installa plugin da Forgejo direttamente da WordPress incollando l'URL del repository.
+New feature: install plugins from Forgejo directly inside WordPress by pasting the repository URL.
 
 = 2.1.0 =
-Non servono piu release o tag su Forgejo: basta aggiornare Version nell'header e fare push.
+You no longer need releases or tags on Forgejo: just update the Version header and push.
 
 == Privacy Policy ==
 
-EG Forgejo Updater contatta solo l'istanza Forgejo configurata per recuperare versioni e scaricare aggiornamenti. Il token di accesso viene inviato esclusivamente verso URL Forgejo conosciuti. Nessun dato viene inviato a servizi terzi.
+EG Forgejo Updater only contacts the configured Forgejo instance to retrieve versions and download updates. The access token is sent exclusively to known Forgejo URLs. No data is sent to third-party services.
