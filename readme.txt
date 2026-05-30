@@ -149,6 +149,35 @@ New feature: install plugins from Forgejo directly inside WordPress by pasting t
 = 2.1.0 =
 You no longer need releases or tags on Forgejo: just update the Version header and push.
 
+== External services ==
+
+This plugin connects to a Forgejo or Gitea instance that the user explicitly configures and trusts. No external service is contacted by default and no connection is made until the user installs the plugin, defines `FORGEJO_ACCESS_TOKEN` in `wp-config.php` (for private repos) or installs a plugin whose `Forgejo Plugin URI` / `Gitea Plugin URI` header points to a specific repository.
+
+= Service contacted =
+
+The Forgejo or Gitea instance whose URL appears in the `Forgejo Plugin URI` / `Gitea Plugin URI` header of each managed plugin (e.g. `https://git.example.com`). The user chooses the instance by adding plugins with that header or by pasting a repository URL into the "Install plugin from Forgejo" form.
+
+This is not a service hosted by the plugin author. Forgejo (https://forgejo.org/) and Gitea (https://about.gitea.com/) are open-source git hosting platforms. Their terms of service and privacy policy depend on the specific instance the user chooses and are available on that instance.
+
+= When the service is contacted =
+
+- Every 12 hours, when WordPress runs the native update check cycle, for each managed plugin (one `GET /api/v1/repos/{owner}/{repo}/raw/{file}.php` request per plugin).
+- When the user clicks "Check for updates now" on the plugin's admin page.
+- When the user clicks "Verify and continue" after pasting a repository URL into the "Install plugin from Forgejo" form (one `/api/v1/version` request and one `/api/v1/repos/{owner}/{repo}/contents` request).
+- When an update is applied: download of the ZIP archive from `{instance}/{owner}/{repo}/archive/{branch}.zip`.
+
+= Data sent =
+
+- HTTP requests with no request body (only GET).
+- The `FORGEJO_ACCESS_TOKEN` constant, when defined, is sent in the `Authorization: token …` header **exclusively** to URLs matching the configured Forgejo/Gitea instance. It is never sent to third-party domains.
+- Standard HTTP request metadata (User-Agent, IP, etc.) that any outbound HTTP call would include.
+
+= Data received and stored =
+
+- Plugin version metadata from the remote PHP file headers (name, version, description, author, requires WP/PHP).
+- ZIP archive of the plugin to be installed or updated.
+- The data is cached locally in WordPress transients (12-hour TTL) and never shared with third parties.
+
 == Privacy Policy ==
 
 EG Forgejo Updater only contacts the configured Forgejo instance to retrieve versions and download updates. The access token is sent exclusively to known Forgejo URLs. No data is sent to third-party services.
