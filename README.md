@@ -1,254 +1,256 @@
 # EG Forgejo Updater
 
-Plugin WordPress minimale per aggiornare automaticamente plugin ospitati su un'istanza Forgejo self-hosted.
+> 🇬🇧 English · [🇮🇹 Italiano](README.it-IT.md)
 
-Sostituto leggero di Git Updater: nessun banner pubblicitario, nessun problema di compatibilità con Redis, token salvato in `wp-config.php` una volta sola.
+Minimal WordPress plugin that automatically updates plugins hosted on a self-hosted Forgejo instance.
+
+A lightweight replacement for Git Updater: no ad banners, no Redis compatibility issues, token saved in `wp-config.php` once and for all.
 
 ---
 
-## Struttura del progetto
+## Project structure
 
 ```
 eg-forgejo-updater/
-├── eg-forgejo-updater.php            # Bootstrap, header plugin, include classi
-├── uninstall.php                     # Pulizia dati alla disinstallazione
-├── index.php                         # Protezione directory listing
-├── readme.txt                        # Readme formato standard WordPress
-├── CHANGELOG.md                      # Storico modifiche
+├── eg-forgejo-updater.php            # Bootstrap, plugin header, class includes
+├── uninstall.php                     # Data cleanup on uninstall
+├── index.php                         # Directory listing protection
+├── readme.txt                        # Standard WordPress readme
+├── CHANGELOG.md                      # Changelog
 ├── LICENSE                           # GPL-2.0-or-later
 └── includes/
-    ├── class-eg-forgejo-api.php      # Client API REST Forgejo
-    ├── class-eg-forgejo-updater.php  # Hook WordPress per rilevamento e installazione aggiornamenti
-    ├── class-eg-forgejo-admin.php    # Pagina di amministrazione (sottomenu Plugin)
-    └── index.php                     # Protezione directory listing
+    ├── class-eg-forgejo-api.php      # Forgejo REST API client
+    ├── class-eg-forgejo-updater.php  # WordPress hooks for update detection and install
+    ├── class-eg-forgejo-admin.php    # Admin page (Plugins submenu)
+    └── index.php                     # Directory listing protection
 ```
 
 ---
 
-## Requisiti
+## Requirements
 
-- WordPress 6.0 o superiore
-- PHP 8.0 o superiore (usa typed properties e named arguments)
-- Istanza Forgejo accessibile via HTTPS dall'host WordPress
-- Per ogni plugin da gestire: almeno un **tag** o una **release** nel relativo repo Forgejo
-
----
-
-## Installazione
-
-1. Caricare la cartella `eg-forgejo-updater/` in `wp-content/plugins/`
-2. Aggiungere `FORGEJO_ACCESS_TOKEN` in `wp-config.php` (necessario per repo privati)
-3. Attivare il plugin da Pannello di controllo > Plugin
-4. I plugin con header `Forgejo Plugin URI` o `Gitea Plugin URI` vengono rilevati automaticamente
-5. Per installare altri plugin da Forgejo, usare la funzione integrata descritta di seguito
+- WordPress 6.0 or later
+- PHP 8.0 or later (uses typed properties and named arguments)
+- Forgejo instance reachable over HTTPS from the WordPress host
+- For each managed plugin: at least one **tag** or **release** in the corresponding Forgejo repo
 
 ---
 
-## Configurazione in wp-config.php
+## Installation
 
-Aggiungere queste righe **prima** della riga `/* That's all, stop editing! */`:
+1. Upload the `eg-forgejo-updater/` folder to `wp-content/plugins/`
+2. Add `FORGEJO_ACCESS_TOKEN` to `wp-config.php` (required for private repos)
+3. Activate the plugin from Dashboard > Plugins
+4. Plugins with a `Forgejo Plugin URI` or `Gitea Plugin URI` header are detected automatically
+5. To install additional plugins from Forgejo, use the built-in feature described below
+
+---
+
+## Configuration in wp-config.php
+
+Add these lines **before** the line `/* That's all, stop editing! */`:
 
 ```php
-// Token di accesso personale (necessario per repo privati)
-define( 'FORGEJO_ACCESS_TOKEN', 'il_tuo_token_qui' );
+// Personal access token (required for private repos)
+define( 'FORGEJO_ACCESS_TOKEN', 'your_token_here' );
 
-// URL base dell'istanza Forgejo (opzionale dalla v2.0 - ricavato dall'header del plugin)
-define( 'FORGEJO_BASE_URL', 'https://git.esempio.com' );
+// Base URL of the Forgejo instance (optional since v2.0 — derived from the plugin header)
+define( 'FORGEJO_BASE_URL', 'https://git.example.com' );
 ```
 
-### Come creare FORGEJO_ACCESS_TOKEN
+### How to create FORGEJO_ACCESS_TOKEN
 
-1. Accedere all'istanza Forgejo con il proprio account
-2. Andare in **Impostazioni → Applicazioni → Gestisci token di accesso**
-3. Creare un nuovo token con i seguenti permessi:
-   - **Repository → Lettura** (per leggere file raw e scaricare ZIP)
-   - Tutto il resto: Nessun accesso
-4. Copiare il token generato e incollarlo in `wp-config.php`
+1. Log in to your Forgejo instance with your account
+2. Go to **Settings → Applications → Manage Access Tokens**
+3. Create a new token with the following permissions:
+   - **Repository → Read** (to read raw files and download ZIPs)
+   - Everything else: No access
+4. Copy the generated token and paste it into `wp-config.php`
 
-Non serve un account amministratore: è sufficiente l'account proprietario dei repository da gestire.
+An administrator account is not required: the account that owns the repositories you need to manage is enough.
 
-### Note sulla costante FORGEJO_ACCESS_TOKEN
+### Notes on the FORGEJO_ACCESS_TOKEN constant
 
-Necessaria per repo privati. Il token viene usato in due punti:
+Required for private repos. The token is used in two places:
 
-1. Nell'header `Authorization: token xxx` delle chiamate all'API REST Forgejo
-2. Nell'header `Authorization: token xxx` della richiesta di download del file ZIP durante l'aggiornamento
+1. In the `Authorization: token xxx` header of Forgejo REST API calls
+2. In the `Authorization: token xxx` header of the ZIP download request during the update
 
-Il token viene aggiunto **solo** alle richieste verso URL Forgejo conosciuti (dalla costante `FORGEJO_BASE_URL` e/o dagli header dei plugin). Non viene mai inviato a domini terzi.
+The token is added **only** to requests directed to known Forgejo URLs (from the `FORGEJO_BASE_URL` constant and/or from plugin headers). It is never sent to third-party domains.
 
-### Note sulla costante FORGEJO_BASE_URL
+### Notes on the FORGEJO_BASE_URL constant
 
-**Deprecata.** L'header `Forgejo Plugin URI` deve sempre contenere l'URL completo del repository (es. `https://git.esempio.com/owner/repo`) — il base URL viene ricavato automaticamente da lì. Definire `FORGEJO_BASE_URL` in `wp-config.php` non è necessario e lega il plugin a un URL specifico, compromettendo la portabilità in caso di cambio istanza Forgejo.
+**Deprecated.** The `Forgejo Plugin URI` header should always contain the full repository URL (e.g. `https://git.example.com/owner/repo`) — the base URL is automatically derived from there. Defining `FORGEJO_BASE_URL` in `wp-config.php` is not needed and ties the plugin to a specific URL, hurting portability if the Forgejo instance changes.
 
-## Auto-discovery dei plugin
+## Plugin auto-discovery
 
-Dalla versione 2.0 il plugin rileva automaticamente i plugin da gestire leggendo l'header del file PHP principale. Sono supportati due header, compatibili con Git Updater:
-
-```php
-/**
- * Plugin Name: Il Mio Plugin
- * Forgejo Plugin URI: https://git.esempio.com/owner/il-mio-plugin
- */
-```
-
-oppure:
+Since v2.0 the plugin automatically detects the plugins to manage by reading the header of the main PHP file. Two headers are supported, compatible with Git Updater:
 
 ```php
 /**
- * Plugin Name: Il Mio Plugin
- * Gitea Plugin URI: https://git.esempio.com/owner/il-mio-plugin
+ * Plugin Name: My Plugin
+ * Forgejo Plugin URI: https://git.example.com/owner/my-plugin
  */
 ```
 
-Se `FORGEJO_BASE_URL` e definita, si puo usare anche il formato breve:
+or:
 
 ```php
- * Forgejo Plugin URI: owner/il-mio-plugin
+/**
+ * Plugin Name: My Plugin
+ * Gitea Plugin URI: https://git.example.com/owner/my-plugin
+ */
 ```
 
-I plugin rilevati automaticamente appaiono nella tabella con sorgente "auto" e non possono essere rimossi dalla lista (basta rimuovere l'header per escluderli).
+If `FORGEJO_BASE_URL` is defined, the short form can also be used:
 
-### Perché in wp-config.php e non nel database
+```php
+ * Forgejo Plugin URI: owner/my-plugin
+```
 
-Salvare credenziali nel database WordPress (anche cifrate) le espone potenzialmente a plugin malevoli o a dump del database. `wp-config.php` è al di fuori del webroot in configurazioni standard e non viene mai servito da NGINX/Apache. Questo approccio è compatibile con Redis Object Cache perché non dipende dai transient per le credenziali.
+Plugins detected automatically appear in the table with source "auto" and cannot be removed from the list (just remove the header to exclude them).
+
+### Why in wp-config.php and not in the database
+
+Saving credentials in the WordPress database (even encrypted) potentially exposes them to malicious plugins or database dumps. `wp-config.php` lies outside the webroot in standard setups and is never served by NGINX/Apache. This approach is compatible with Redis Object Cache because it does not rely on transients for credentials.
 
 ---
 
-## Come funziona il rilevamento degli aggiornamenti
+## How update detection works
 
-### Flusso completo
+### Full flow
 
 ```
-WordPress scheduler (ogni 12h) o azione manuale
-  └── Filtro site_transient_update_plugins
-        └── Per ogni plugin con header Forgejo/Gitea Plugin URI:
+WordPress scheduler (every 12h) or manual action
+  └── Filter site_transient_update_plugins
+        └── For each plugin with a Forgejo/Gitea Plugin URI header:
               └── get_transient(eg_fu_release_{md5(plugin_file)})
-                    ├── Cache presente → usa dato cached
-                    └── Cache assente  → chiama API Forgejo (1 sola chiamata)
+                    ├── Cache hit  → use cached data
+                    └── Cache miss → call Forgejo API (1 single call)
                           └── GET /api/v1/repos/{owner}/{repo}/raw/{file}.php?ref=main
-                                └── Parsa "Version:" dal sorgente remoto
-                                      ├── Versione remota > installata → inietta in $transient->response
-                                      └── Versione uguale o inferiore  → rimuove da $transient->response
+                                └── Parse "Version:" from the remote source
+                                      ├── Remote version > installed → inject into $transient->response
+                                      └── Equal or lower version       → remove from $transient->response
 ```
 
-### Frequenza controllo
+### Check frequency
 
-La cache dei dati di versione e salvata come WordPress transient con TTL di **12 ore** (`CACHE_TTL = 43200`). Questo significa:
+The version-data cache is saved as a WordPress transient with a TTL of **12 hours** (`CACHE_TTL = 43200`). This means:
 
-- Il controllo automatico avviene ogni 12 ore, in sincronia con il ciclo nativo di WordPress
-- Andando in Dashboard > Aggiornamenti e cliccando "Controlla di nuovo" si forza un controllo immediato
-- Il pulsante "Controlla aggiornamenti ora" nella pagina del plugin svuota esplicitamente tutti i transient
+- The automatic check happens every 12 hours, in sync with the native WordPress cycle
+- Going to Dashboard > Updates and clicking "Check again" forces an immediate check
+- The "Check for updates now" button on the plugin page explicitly flushes all transients
 
-### Confronto versioni
+### Version comparison
 
-WordPress utilizza internamente `version_compare()` (PHP nativo). La versione remota viene letta direttamente dall'header `Version:` del file PHP principale sul branch del repo.
+WordPress internally uses `version_compare()` (PHP native). The remote version is read directly from the `Version:` header of the main PHP file on the repo branch.
 
 ---
 
-## Gestione del file ZIP durante l'aggiornamento
+## ZIP file handling during the update
 
-### Download dell'archivio
+### Archive download
 
-Il plugin scarica l'archivio ZIP del branch primario dal repo Forgejo:
+The plugin downloads the ZIP archive of the primary branch from the Forgejo repo:
 
 ```
-https://git.esempio.com/owner/repo/archive/main.zip
+https://git.example.com/owner/repo/archive/main.zip
 ```
 
-### Problema del nome cartella
+### The folder-name problem
 
-Forgejo genera archivi con nome cartella tipo `repo-main/` che non corrisponde allo slug del plugin (es. `eg-fediverso-box/`). WordPress si aspetta che la cartella estratta abbia lo stesso nome dello slug.
+Forgejo generates archives with a folder name like `repo-main/` that does not match the plugin slug (e.g. `eg-fediverso-box/`). WordPress expects the extracted folder to have the same name as the slug.
 
-Il plugin risolve questo tramite il filtro `upgrader_source_selection` che rinomina la cartella estratta allo slug corretto prima che WordPress completi l'installazione.
+The plugin handles this via the `upgrader_source_selection` filter, which renames the extracted folder to the correct slug before WordPress finishes the installation.
 
 ---
 
-## Installare un plugin da Forgejo
+## Installing a plugin from Forgejo
 
-EG Forgejo Updater permette di installare qualsiasi plugin pubblico ospitato su Forgejo direttamente da WordPress, senza scaricare zip, senza FTP, senza upload manuale.
+EG Forgejo Updater lets you install any public plugin hosted on Forgejo directly from WordPress, without downloading ZIPs, without FTP, without manual upload.
 
-### Come fare
+### How to do it
 
-1. Vai su **Plugin → Forgejo Updater**
-2. Nella sezione **"Installa plugin da Forgejo"**, incolla l'URL del repository
-3. Clicca **"Verifica e continua"**
-4. Il plugin esegue una checklist automatica:
-   - Formato URL valido
-   - Istanza Forgejo/Gitea riconosciuta
-   - Repository raggiungibile
-   - File PHP principale trovato
-   - Header `Plugin Name` e `Version` presenti
-   - Header `Forgejo Plugin URI` presente (necessario per gli aggiornamenti automatici)
-5. Se tutti i controlli passano, viene mostrata un'anteprima con nome, versione e autore
-6. Clicca **"Installa plugin"** per procedere
-7. Attiva il plugin dalla lista plugin
+1. Go to **Plugins → Forgejo Updater**
+2. In the **"Install plugin from Forgejo"** section, paste the repository URL
+3. Click **"Verify and continue"**
+4. The plugin runs an automatic checklist:
+   - Valid URL format
+   - Recognized Forgejo/Gitea instance
+   - Reachable repository
+   - Main PHP file found
+   - `Plugin Name` and `Version` headers present
+   - `Forgejo Plugin URI` header present (required for automatic updates)
+5. If all checks pass, a preview with name, version and author is shown
+6. Click **"Install plugin"** to proceed
+7. Activate the plugin from the plugin list
 
-Una volta installato, il plugin viene rilevato automaticamente dall'auto-discovery e riceverà gli aggiornamenti come tutti gli altri.
+Once installed, the plugin is automatically detected by the auto-discovery feature and will receive updates like the others.
 
-### Aggiunta tramite header (auto-discovery)
+### Adding via header (auto-discovery)
 
-Per i plugin già installati con l'header nel file PHP principale:
+For plugins already installed with the header in the main PHP file:
 
 ```php
  * Forgejo Plugin URI: https://git.emanuelegori.uno/emanuelegori/repotest
  * Primary Branch: main
 ```
 
-Il plugin viene rilevato automaticamente al caricamento della pagina, senza nessuna configurazione aggiuntiva.
+The plugin is detected automatically when the page is loaded, with no additional configuration.
 
 ---
 
-## Icona Forgejo nella lista plugin
+## Forgejo icon in the plugin list
 
-Nella pagina Plugin > Plugin installati, ogni plugin gestito da questo updater mostra un link aggiuntivo nella riga delle meta informazioni (sotto il nome e la descrizione), con il logo Forgejo e un link diretto al repository.
+In Plugins > Installed Plugins, every plugin managed by this updater shows an extra link in the meta info row (below the name and description), with the Forgejo logo and a direct link to the repository.
 
-Il logo SVG è incorporato inline nel PHP (`get_forgejo_svg()`), senza file di asset separati e senza richieste HTTP aggiuntive.
+The SVG logo is embedded inline in PHP (`get_forgejo_svg()`), with no separate asset files and no additional HTTP requests.
 
 ---
 
-## Hook WordPress utilizzati
+## WordPress hooks used
 
-| Hook | Classe | Scopo |
+| Hook | Class | Purpose |
 |---|---|---|
-| `plugins_loaded` | bootstrap | Inizializzazione classi |
-| `site_transient_update_plugins` | Updater | Iniezione dati aggiornamento nel ciclo nativo WP |
-| `plugins_api` | Updater | Popup "Dettagli versione" nella dashboard |
-| `plugin_row_meta` | Updater | Icona Forgejo e link repo nella lista plugin |
-| `http_request_args` | Updater | Aggiunta token Authorization per download repo privati |
-| `upgrader_source_selection` | Updater | Correzione nome cartella ZIP da zipball |
-| `upgrader_process_complete` | Updater | Svuotamento cache dopo aggiornamento completato |
-| `admin_menu` | Admin | Registrazione sottomenu in Plugin |
-| `admin_post_eg_fu_preview` | Admin | Verifica URL repo e checklist compatibilità |
-| `admin_post_eg_fu_install` | Admin | Installazione plugin da zip Forgejo |
-| `admin_post_eg_fu_delete` | Admin | Rimozione plugin dalla lista |
-| `admin_post_eg_fu_check` | Admin | Forza controllo aggiornamenti immediato |
-| `admin_notices` | Admin | Notifiche feedback operazioni |
+| `plugins_loaded` | bootstrap | Class initialization |
+| `site_transient_update_plugins` | Updater | Inject update data into the native WP cycle |
+| `plugins_api` | Updater | "Version details" popup in the dashboard |
+| `plugin_row_meta` | Updater | Forgejo icon and repo link in the plugin list |
+| `http_request_args` | Updater | Add Authorization token for private repo downloads |
+| `upgrader_source_selection` | Updater | Fix the ZIP folder name from zipball |
+| `upgrader_process_complete` | Updater | Cache flush after a completed update |
+| `admin_menu` | Admin | Register submenu under Plugins |
+| `admin_post_eg_fu_preview` | Admin | Verify repo URL and compatibility checklist |
+| `admin_post_eg_fu_install` | Admin | Install plugin from Forgejo zip |
+| `admin_post_eg_fu_delete` | Admin | Remove plugin from the list |
+| `admin_post_eg_fu_check` | Admin | Force an immediate update check |
+| `admin_notices` | Admin | Feedback notices |
 
 ---
 
-## Compatibilità Redis Object Cache
+## Redis Object Cache compatibility
 
-I transient vengono salvati tramite le funzioni native `set_transient()` / `get_transient()` / `delete_transient()` di WordPress. Con Redis Object Cache attivo questi vengono automaticamente memorizzati in Redis senza configurazioni aggiuntive. Non vengono usate query SQL dirette né accessi al database bypass, eliminando il problema di incompatibilità che affliggeva Git Updater.
-
----
-
-## Pubblicare una nuova versione
-
-Per ogni nuova versione di un plugin gestito:
-
-1. Aggiornare `Version:` nell'header del file PHP principale del plugin
-2. Fare commit e push sul branch primario
-
-Entro 12 ore (o immediatamente cliccando "Controlla aggiornamenti ora") WordPress mostrera la notifica di aggiornamento disponibile. Non serve creare release o tag.
+Transients are saved through native WordPress `set_transient()` / `get_transient()` / `delete_transient()` functions. With Redis Object Cache active they are automatically stored in Redis without extra configuration. No direct SQL queries or database bypass accesses are used, eliminating the incompatibility issue that affected Git Updater.
 
 ---
 
-## Aggiornamento dello stesso EG Forgejo Updater
+## Publishing a new version
 
-Questo plugin gestisce se stesso grazie all'header `Forgejo Plugin URI` nel proprio file principale. Si aggiorna esattamente come gli altri plugin.
+For every new version of a managed plugin:
+
+1. Update `Version:` in the header of the plugin's main PHP file
+2. Commit and push to the primary branch
+
+Within 12 hours (or immediately by clicking "Check for updates now") WordPress will show the available-update notice. There is no need to create releases or tags.
 
 ---
 
-## Licenza
+## Updating EG Forgejo Updater itself
+
+This plugin manages itself thanks to the `Forgejo Plugin URI` header in its own main file. It updates exactly like the other plugins.
+
+---
+
+## License
 
 GPL-2.0-or-later
