@@ -4,7 +4,7 @@ Tags: forgejo, gitea, updater, self-hosted, updates
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.0
-Stable tag: 2.9.3
+Stable tag: 2.9.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -94,7 +94,7 @@ No. The remote version is read directly from the Version: header of the PHP file
 
 == Changelog ==
 
-= 2.9.3 - 2026-06-02 =
+= 2.9.4 - 2026-06-02 =
 * Added: `.distignore` support — files listed in `.distignore` in the plugin root are removed from the package before WordPress completes the install or update. Supports glob patterns and comments. Solves the README.it-IT.md / Plugin Check conflict.
 * Fixed: `error_log()` calls now wrapped in `WP_DEBUG` check via private `log_debug()` helper
 * Fixed: `phpcs:ignore` on nonce-verified display-only GET params (PRG notice pattern)

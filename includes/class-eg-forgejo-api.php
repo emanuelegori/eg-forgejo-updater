@@ -182,6 +182,14 @@ class EG_Forgejo_API {
             return '<h4>' . esc_html( $m[1] ) . '</h4>';
         }, $text );
 
+        // Righe che iniziano con 1. 2. → lista ordinata.
+        $text = preg_replace_callback( '/((?:^\d+\.\s+.+$\n?)+)/m', function ( $match ) {
+            $items = preg_replace_callback( '/^\d+\.\s+(.+)$/m', function ( $m ) {
+                return '<li>' . esc_html( $m[1] ) . '</li>';
+            }, trim( $match[1] ) );
+            return '<ol>' . $items . '</ol>';
+        }, $text );
+
         // Righe che iniziano con * → lista.
         $text = preg_replace_callback( '/((?:^\*\s+.+$\n?)+)/m', function ( $match ) {
             $items = preg_replace_callback( '/^\*\s+(.+)$/m', function ( $m ) {
@@ -197,7 +205,7 @@ class EG_Forgejo_API {
 
         // ![alt](url) → <img> (prima dei link per evitare conflitti col regex).
         $text = preg_replace_callback( '/!\[([^\]]*)\]\(([^)]+)\)/', function ( $m ) {
-            return '<img src="' . esc_url( $m[2] ) . '" alt="' . esc_attr( $m[1] ) . '" style="max-width:100%;height:auto;">';
+            return '<img src="' . esc_url( $m[2] ) . '" alt="' . esc_attr( $m[1] ) . '" style="max-width:560px;width:100%;height:auto;display:block;margin:8px 0;">';
         }, $text );
 
         // Backtick inline → <code>.
@@ -261,7 +269,7 @@ class EG_Forgejo_API {
 
         // ![alt](url) → <img> (prima dei link per evitare conflitti col regex).
         $text = preg_replace_callback( '/!\[([^\]]*)\]\(([^)]+)\)/', function ( $m ) {
-            return '<img src="' . esc_url( $m[2] ) . '" alt="' . esc_attr( $m[1] ) . '" style="max-width:100%;height:auto;">';
+            return '<img src="' . esc_url( $m[2] ) . '" alt="' . esc_attr( $m[1] ) . '" style="max-width:560px;width:100%;height:auto;display:block;margin:8px 0;">';
         }, $text );
 
         // [testo](url) → link.
