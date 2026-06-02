@@ -4,7 +4,7 @@ Tags: forgejo, gitea, updater, self-hosted, updates
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.0
-Stable tag: 2.8.3
+Stable tag: 2.9.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -93,6 +93,15 @@ Every 12 hours automatically, or immediately by clicking "Check for updates now"
 No. The remote version is read directly from the Version: header of the PHP file on the primary branch. Just update the version and push.
 
 == Changelog ==
+
+= 2.9.0 - 2026-06-02 =
+* Added: `.distignore` support — files listed in `.distignore` in the plugin root are removed from the package before WordPress completes the install or update. Supports glob patterns and comments. Solves the README.it-IT.md / Plugin Check conflict.
+* Fixed: `error_log()` calls now wrapped in `WP_DEBUG` check via private `log_debug()` helper
+* Fixed: `phpcs:ignore` on nonce-verified display-only GET params (PRG notice pattern)
+* Fixed: `phpcs:ignore` on `$_POST['repo_url']` already sanitized with `esc_url_raw()` and protected by `check_admin_referer()`
+* Fixed: `sanitize_text_field()` added to `$_GET['eg_fu_installed']` before output
+* Fixed: `phpcs:ignore` on hardcoded HTML `$ok`/`$warn` status indicators
+* Fixed: added `rel="noopener noreferrer"` to the Documentation action link
 
 = 2.7.0 - 2026-05-25 =
 * Changed: readme.txt and README.md updated with documentation for the new install feature

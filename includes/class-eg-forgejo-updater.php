@@ -326,26 +326,62 @@ class EG_Forgejo_Updater {
     public function fix_source_folder( $source, $remote_source, $upgrader, $hook_extra ) {
         global $wp_filesystem;
 
-        if ( ! $wp_filesystem || empty( $hook_extra['plugin'] ) ) {
+        if ( ! $wp_filesystem ) {
             return $source;
         }
 
-        $plugin_file = $hook_extra['plugin'];
+        // Rinomina la cartella per farla corrispondere allo slug del plugin (solo per update).
+        if ( ! empty( $hook_extra['plugin'] ) ) {
+            $plugin_file = $hook_extra['plugin'];
+            if ( isset( $this->plugins[ $plugin_file ] ) ) {
+                $plugin_slug    = dirname( $plugin_file );
+                $correct_source = trailingslashit( $remote_source ) . $plugin_slug . '/';
+                if ( $source !== $correct_source && $wp_filesystem->move( $source, $correct_source ) ) {
+                    $source = $correct_source;
+                }
+            }
+        }
 
-        if ( ! isset( $this->plugins[ $plugin_file ] ) ) {
+        // Applica .distignore: rimuove file di sviluppo prima dell'installazione.
+        return $this->apply_distignore( $source );
+    }
+
+    /**
+     * Legge .distignore dalla root del pacchetto estratto ed elimina i file/cartelle
+     * elencati prima che WordPress completi l'installazione o l'aggiornamento.
+     * Si comporta come .gitignore: supporta pattern glob e commenti (#).
+     */
+    private function apply_distignore( string $source ): string {
+        global $wp_filesystem;
+
+        $distignore_path = trailingslashit( $source ) . '.distignore';
+
+        if ( ! $wp_filesystem->exists( $distignore_path ) ) {
             return $source;
         }
 
-        $plugin_slug    = dirname( $plugin_file );
-        $correct_source = trailingslashit( $remote_source ) . $plugin_slug . '/';
+        $content = $wp_filesystem->get_contents( $distignore_path );
 
-        if ( $source === $correct_source ) {
+        if ( ! $content ) {
             return $source;
         }
 
-        if ( $wp_filesystem->move( $source, $correct_source ) ) {
-            return $correct_source;
+        $lines = array_filter(
+            array_map( 'trim', explode( "\n", $content ) ),
+            fn( string $line ) => $line !== '' && ! str_starts_with( $line, '#' )
+        );
+
+        foreach ( $lines as $pattern ) {
+            $matches = glob( trailingslashit( $source ) . $pattern );
+            if ( ! $matches ) {
+                continue;
+            }
+            foreach ( $matches as $path ) {
+                $wp_filesystem->delete( $path, is_dir( $path ) );
+            }
         }
+
+        $wp_filesystem->delete( $distignore_path );
 
         return $source;
     }

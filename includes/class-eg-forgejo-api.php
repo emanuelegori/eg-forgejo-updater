@@ -11,6 +11,12 @@ class EG_Forgejo_API {
         $this->token = defined( 'FORGEJO_ACCESS_TOKEN' ) ? FORGEJO_ACCESS_TOKEN : null;
     }
 
+    private function log_debug( string $message ): void {
+        if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+            error_log( $message ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+        }
+    }
+
     /**
      * Recupera la versione remota di un plugin leggendo il file PHP principale
      * dal branch primario del repo (come fa Git Updater).
@@ -46,7 +52,7 @@ class EG_Forgejo_API {
         $version = $this->parse_version_header( $response );
 
         if ( ! $version ) {
-            error_log( "[EG Forgejo Updater] Header Version: non trovato in {$owner}/{$repo}/{$remote_file}" );
+            $this->log_debug( "[EG Forgejo Updater] Header Version: non trovato in {$owner}/{$repo}/{$remote_file}" );
             return null;
         }
 
@@ -266,13 +272,13 @@ class EG_Forgejo_API {
         $response = wp_remote_get( $url, $args );
 
         if ( is_wp_error( $response ) ) {
-            error_log( "[EG Forgejo Updater] Errore API: " . $response->get_error_message() . " ({$url})" );
+            $this->log_debug( "[EG Forgejo Updater] Errore API: " . $response->get_error_message() . " ({$url})" );
             return null;
         }
 
         $status_code = wp_remote_retrieve_response_code( $response );
         if ( $status_code !== 200 ) {
-            error_log( "[EG Forgejo Updater] API ha risposto con HTTP {$status_code} ({$url})" );
+            $this->log_debug( "[EG Forgejo Updater] API ha risposto con HTTP {$status_code} ({$url})" );
             return null;
         }
 

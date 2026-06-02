@@ -39,8 +39,10 @@ class EG_Forgejo_Admin {
         $all_wp  = get_plugins();
 
         // Controlla se c'è un'anteprima in attesa di conferma o un checklist da mostrare.
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only, valori passati a sanitize_key() e usati solo come chiavi transient
         $preview_key  = sanitize_key( $_GET['eg_fu_preview'] ?? '' );
         $preview_data = $preview_key ? get_transient( 'eg_fu_preview_' . $preview_key ) : null;
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only, valori passati a sanitize_key() e usati solo come chiavi transient
         $check_key    = sanitize_key( $_GET['eg_fu_checks'] ?? '' );
         $check_data   = $check_key ? get_transient( 'eg_fu_checks_' . $check_key ) : null;
         ?>
@@ -213,6 +215,7 @@ class EG_Forgejo_Admin {
 
         check_admin_referer( 'eg_fu_preview' );
 
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- esc_url_raw() è la funzione canonica WP per sanitizzare URL; nonce verificato alla riga precedente
         $repo_url = esc_url_raw( trim( wp_unslash( $_POST['repo_url'] ?? '' ) ) );
         $redirect = admin_url( 'plugins.php?page=eg-forgejo-updater' );
         $steps    = [];
@@ -460,6 +463,7 @@ class EG_Forgejo_Admin {
         ];
 
         foreach ( $notices as $param => [ $type, $message ] ) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- GET param PRG notice, solo display
             if ( isset( $_GET[ $param ] ) ) {
                 printf(
                     '<div class="notice notice-%s is-dismissible"><p>%s</p></div>',
@@ -469,14 +473,17 @@ class EG_Forgejo_Admin {
             }
         }
 
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- GET param PRG notice, solo display
         if ( isset( $_GET['eg_fu_installed'] ) ) {
             printf(
                 '<div class="notice notice-success is-dismissible"><p>Plugin <strong>%s</strong> installato correttamente. Attivalo dalla <a href="%s">lista plugin</a>.</p></div>',
-                esc_html( wp_unslash( $_GET['eg_fu_installed'] ) ),
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+                esc_html( sanitize_text_field( wp_unslash( $_GET['eg_fu_installed'] ) ) ),
                 esc_url( admin_url( 'plugins.php' ) )
             );
         }
 
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- GET param PRG notice, solo display
         if ( isset( $_GET['eg_fu_error'] ) ) {
             $errors = [
                 'url'        => 'URL non valido. Incolla l\'URL completo del repository Forgejo.',
@@ -594,7 +601,9 @@ class EG_Forgejo_Admin {
     }
 
     private function render_config_status( string $base_url, bool $has_base, bool $has_token ): void {
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML hardcoded interno, nessun input utente
         $ok   = '<span style="color:#008a20">&#10003;</span>';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML hardcoded interno, nessun input utente
         $warn = '<span style="color:#d63638">&#10007;</span>';
         ?>
         <div style="background:#fff;border:1px solid #ccd0d4;border-left:4px solid <?php echo $has_token ? '#008a20' : '#d63638'; ?>;padding:10px 14px;margin-top:16px;border-radius:2px">
