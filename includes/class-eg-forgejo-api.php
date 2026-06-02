@@ -190,6 +190,11 @@ class EG_Forgejo_API {
             return '<ul>' . $items . '</ul>';
         }, $text );
 
+        // **grassetto** → <strong>.
+        $text = preg_replace_callback( '/\*\*(.+?)\*\*/', function ( $m ) {
+            return '<strong>' . esc_html( $m[1] ) . '</strong>';
+        }, $text );
+
         // Backtick inline → <code>.
         $text = preg_replace_callback( '/`([^`]+)`/', function ( $m ) {
             return '<code>' . esc_html( $m[1] ) . '</code>';
