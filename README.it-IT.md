@@ -1,7 +1,5 @@
 # EG Forgejo Updater
 
-> 🇮🇹 Italiano · [🇬🇧 English](README.md)
-
 Plugin WordPress minimale per aggiornare automaticamente plugin ospitati su un'istanza Forgejo self-hosted.
 
 Sostituto leggero di Git Updater: nessun banner pubblicitario, nessun problema di compatibilità con Redis, token salvato in `wp-config.php` una volta sola.
