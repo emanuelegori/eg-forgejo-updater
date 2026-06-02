@@ -477,7 +477,7 @@ class EG_Forgejo_Admin {
         if ( isset( $_GET['eg_fu_installed'] ) ) {
             printf(
                 '<div class="notice notice-success is-dismissible"><p>Plugin <strong>%s</strong> installato correttamente. Attivalo dalla <a href="%s">lista plugin</a>.</p></div>',
-                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Recommended -- GET param PRG notice, già sanitizzato
                 esc_html( sanitize_text_field( wp_unslash( $_GET['eg_fu_installed'] ) ) ),
                 esc_url( admin_url( 'plugins.php' ) )
             );
@@ -493,6 +493,7 @@ class EG_Forgejo_Admin {
                 'expired'    => 'Sessione scaduta. Ripeti la procedura di installazione.',
                 'install'    => 'Installazione fallita. Verifica i permessi della cartella <code>wp-content/plugins/</code>.',
             ];
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- GET param PRG notice, solo display
             $code    = sanitize_key( $_GET['eg_fu_error'] );
             $message = $errors[ $code ] ?? 'Errore sconosciuto.';
             printf(
@@ -609,9 +610,9 @@ class EG_Forgejo_Admin {
         <div style="background:#fff;border:1px solid #ccd0d4;border-left:4px solid <?php echo $has_token ? '#008a20' : '#d63638'; ?>;padding:10px 14px;margin-top:16px;border-radius:2px">
             <strong>Token:</strong>&nbsp;
             <?php if ( $has_token ): ?>
-                <?php echo $ok; ?> Configurato — repo privati supportati
+                <?php echo $ok; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML hardcoded interno ?> Configurato — repo privati supportati
             <?php else: ?>
-                <?php echo $warn; ?> <code>FORGEJO_ACCESS_TOKEN</code> non definita in <code>wp-config.php</code> — solo repo pubblici
+                <?php echo $warn; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML hardcoded interno ?> <code>FORGEJO_ACCESS_TOKEN</code> non definita in <code>wp-config.php</code> — solo repo pubblici
             <?php endif; ?>
         </div>
         <?php
