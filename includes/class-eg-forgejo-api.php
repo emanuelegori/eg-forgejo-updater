@@ -195,6 +195,11 @@ class EG_Forgejo_API {
             return '<strong>' . esc_html( $m[1] ) . '</strong>';
         }, $text );
 
+        // ![alt](url) → <img> (prima dei link per evitare conflitti col regex).
+        $text = preg_replace_callback( '/!\[([^\]]*)\]\(([^)]+)\)/', function ( $m ) {
+            return '<img src="' . esc_url( $m[2] ) . '" alt="' . esc_attr( $m[1] ) . '" style="max-width:100%;height:auto;">';
+        }, $text );
+
         // Backtick inline → <code>.
         $text = preg_replace_callback( '/`([^`]+)`/', function ( $m ) {
             return '<code>' . esc_html( $m[1] ) . '</code>';
@@ -252,6 +257,11 @@ class EG_Forgejo_API {
         $text = preg_replace_callback( '/((?:^    .+$\n?)+)/m', function ( $match ) {
             $code = preg_replace( '/^    /m', '', trim( $match[1] ) );
             return '<pre><code>' . esc_html( $code ) . '</code></pre>';
+        }, $text );
+
+        // ![alt](url) → <img> (prima dei link per evitare conflitti col regex).
+        $text = preg_replace_callback( '/!\[([^\]]*)\]\(([^)]+)\)/', function ( $m ) {
+            return '<img src="' . esc_url( $m[2] ) . '" alt="' . esc_attr( $m[1] ) . '" style="max-width:100%;height:auto;">';
         }, $text );
 
         // [testo](url) → link.
