@@ -62,7 +62,7 @@ class EG_Forgejo_Admin {
                         <th style="width:10%">Remota</th>
                         <th style="width:24%">Repository</th>
                         <th style="width:10%">Sorgente</th>
-                        <th style="width:22%">Azioni</th>
+                        <th style="width:22%">Stato</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -70,6 +70,7 @@ class EG_Forgejo_Admin {
                     $wp_data       = $all_wp[ $plugin_file ] ?? [];
                     $installed_ver = $wp_data['Version'] ?? 'N/A';
                     $cached        = get_transient( EG_Forgejo_Updater::TRANSIENT_PREFIX . md5( $plugin_file ) );
+                    $fetch_failed  = ( is_array( $cached ) && isset( $cached['_failed'] ) );
                     $valid_cached  = ( is_array( $cached ) && ! isset( $cached['_failed'] ) && isset( $cached['version'] ) ) ? $cached : false;
                     $remote_ver    = $valid_cached ? $valid_cached['version'] : '—';
                     $has_update    = $valid_cached && version_compare( $valid_cached['version'], $installed_ver, '>' );
@@ -104,7 +105,9 @@ class EG_Forgejo_Admin {
                             : '<span title="Installato tramite Forgejo Updater">forgejo</span>'; ?>
                     </td>
                     <td>
-                        <?php if ( $has_update ): ?>
+                        <?php if ( $fetch_failed ): ?>
+                            <span style="color:#b45309" title="Impossibile contattare il repository. Verifica che esista su Forgejo.">&#9888; Repo non raggiungibile</span>
+                        <?php elseif ( $has_update ): ?>
                             <a href="<?php echo esc_url( $update_url ); ?>" class="button button-primary button-small">Aggiorna</a>
                         <?php endif; ?>
                         <?php if ( ! $is_auto ): ?>

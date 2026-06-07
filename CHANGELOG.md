@@ -2,6 +2,16 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.9.6] - 2026-06-07
+
+### Changed
+- Colonna "Azioni" nella tabella admin rinominata in "Stato"
+
+### Added
+- Avviso ⚠ "Repo non raggiungibile" nella colonna Stato quando l'API Forgejo fallisce (es. repo inesistente) — era silenzioso, ora visibile con tooltip
+
+---
+
 ## [2.8.3] - 2026-05-27
 
 ### Fixed
