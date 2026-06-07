@@ -7,8 +7,20 @@ class EG_Forgejo_API {
 
     private ?string $token;
 
+    /**
+     * HTTP status code of the most recent api_get_raw() call.
+     *
+     * 0 when the request failed before reaching the server (network error,
+     * timeout). Read by the updater to surface 404 vs 5xx in the admin UI.
+     */
+    private int $last_status_code = 0;
+
     public function __construct() {
         $this->token = defined( 'FORGEJO_ACCESS_TOKEN' ) ? FORGEJO_ACCESS_TOKEN : null;
+    }
+
+    public function get_last_status_code(): int {
+        return $this->last_status_code;
     }
 
     private function log_debug( string $message ): void {
@@ -289,23 +301,56 @@ class EG_Forgejo_API {
 
     /**
      * Esegue una richiesta GET e restituisce il contenuto raw (testo).
+     *
+     * Retry automatico fino a 3 tentativi sui 5xx (sovraccarichi transitori
+     * del reverse proxy / pool saturo). Sui 4xx (es. 404 file non trovato,
+     * 401/403 token rifiutato) si ferma al primo tentativo: sono errori di
+     * configurazione, non rumore di rete.
+     *
+     * `$this->last_status_code` viene aggiornato con il codice dell'ultimo
+     * tentativo, così il chiamante può distinguere 404 da 5xx via
+     * `get_last_status_code()` anche quando questa funzione ritorna null.
      */
     private function api_get_raw( string $url ): ?string {
-        $args     = $this->build_request_args( 'text/plain' );
-        $response = wp_remote_get( $url, $args );
+        $args            = $this->build_request_args( 'text/plain' );
+        $max_attempts    = 3;
+        $backoff_base_us = 250000; // 250 ms × $attempt → 250 / 500 ms tra tentativi
 
-        if ( is_wp_error( $response ) ) {
-            $this->log_debug( "[EG Forgejo Updater] Errore API: " . $response->get_error_message() . " ({$url})" );
-            return null;
-        }
+        $this->last_status_code = 0;
 
-        $status_code = wp_remote_retrieve_response_code( $response );
-        if ( $status_code !== 200 ) {
+        for ( $attempt = 1; $attempt <= $max_attempts; $attempt++ ) {
+            $response = wp_remote_get( $url, $args );
+
+            if ( is_wp_error( $response ) ) {
+                $this->last_status_code = 0;
+                $this->log_debug( "[EG Forgejo Updater] Errore rete (tentativo {$attempt}/{$max_attempts}): " . $response->get_error_message() . " ({$url})" );
+                if ( $attempt < $max_attempts ) {
+                    usleep( $backoff_base_us * $attempt );
+                    continue;
+                }
+                return null;
+            }
+
+            $status_code            = (int) wp_remote_retrieve_response_code( $response );
+            $this->last_status_code = $status_code;
+
+            if ( 200 === $status_code ) {
+                return wp_remote_retrieve_body( $response );
+            }
+
+            // 5xx: transitorio, ritenta con backoff.
+            if ( $status_code >= 500 && $attempt < $max_attempts ) {
+                $this->log_debug( "[EG Forgejo Updater] HTTP {$status_code} (tentativo {$attempt}/{$max_attempts}, retry) ({$url})" );
+                usleep( $backoff_base_us * $attempt );
+                continue;
+            }
+
+            // 4xx o ultimo tentativo: non ritentare.
             $this->log_debug( "[EG Forgejo Updater] API ha risposto con HTTP {$status_code} ({$url})" );
             return null;
         }
 
-        return wp_remote_retrieve_body( $response );
+        return null;
     }
 
     /**

@@ -105,9 +105,20 @@ class EG_Forgejo_Admin {
                             : '<span title="Installato tramite Forgejo Updater">forgejo</span>'; ?>
                     </td>
                     <td>
-                        <?php if ( $fetch_failed ): ?>
-                            <span style="color:#b45309" title="Impossibile contattare il repository. Verifica che esista su Forgejo.">&#9888; Repo non raggiungibile</span>
-                        <?php elseif ( $has_update ): ?>
+                        <?php if ( $fetch_failed ):
+                            $http_code = isset( $cached['http'] ) ? (int) $cached['http'] : 0;
+                            if ( 404 === $http_code ): ?>
+                                <span style="color:#d63638" title="File principale del plugin o branch non trovati. Verifica che remote_file, branch e nome repo siano corretti.">&#9888; HTTP 404 — file/branch errato</span>
+                            <?php elseif ( 401 === $http_code || 403 === $http_code ): ?>
+                                <span style="color:#d63638" title="Token Forgejo rifiutato. Verifica scope del token e che il repo sia nello scope.">&#9888; HTTP <?php echo (int) $http_code; ?> — token rifiutato</span>
+                            <?php elseif ( $http_code >= 500 ): ?>
+                                <span style="color:#b45309" title="Server Forgejo temporaneamente non disponibile dopo 3 tentativi. Riprovo al prossimo ciclo.">&#9888; HTTP <?php echo (int) $http_code; ?> — server occupato</span>
+                            <?php elseif ( 0 === $http_code ): ?>
+                                <span style="color:#b45309" title="Errore di rete (timeout o DNS). Verifica connettività verso il server Forgejo.">&#9888; Errore di rete</span>
+                            <?php else: ?>
+                                <span style="color:#b45309" title="Risposta inattesa dal server Forgejo.">&#9888; HTTP <?php echo (int) $http_code; ?></span>
+                            <?php endif;
+                        elseif ( $has_update ): ?>
                             <a href="<?php echo esc_url( $update_url ); ?>" class="button button-primary button-small">Aggiorna</a>
                         <?php endif; ?>
                         <?php if ( ! $is_auto ): ?>

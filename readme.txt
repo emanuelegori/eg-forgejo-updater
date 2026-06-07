@@ -4,7 +4,7 @@ Tags: forgejo, gitea, updater, self-hosted, updates
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.0
-Stable tag: 2.9.6
+Stable tag: 2.10.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -93,6 +93,11 @@ Every 12 hours automatically, or immediately by clicking "Check for updates now"
 No. The remote version is read directly from the Version: header of the PHP file on the primary branch. Just update the version and push.
 
 == Changelog ==
+
+= 2.10.0 - 2026-06-07 =
+* Aggiunto retry automatico (fino a 3 tentativi, backoff 250/500 ms) sui HTTP 5xx ricevuti da Forgejo. Risolve i 503 transitori dovuti al pool di connessioni reverse proxy saturato dal burst di richieste durante il check version. I 4xx (404, 401, 403) NON vengono ri-tentati: sono errori di configurazione, non transient.
+* Colonna Stato ora distingue il tipo di errore tramite l'HTTP code memorizzato nel transient: "HTTP 404 — file/branch errato" (rosso), "HTTP 401/403 — token rifiutato" (rosso), "HTTP 5xx — server occupato" (giallo, retry), "Errore di rete" (giallo). Prima mostrava un generico "Repo non raggiungibile" per qualsiasi fallimento.
+* Nuovo metodo pubblico `EG_Forgejo_API::get_last_status_code()` per leggere l'HTTP code dell'ultima `api_get_raw()`.
 
 = 2.9.6 - 2026-06-07 =
 * Changed: column "Azioni" renamed to "Stato" in the admin plugin list

@@ -440,7 +440,12 @@ class EG_Forgejo_Updater {
             set_transient( $key, $release, self::CACHE_TTL );
         } else {
             // Negative caching: 5 minuti, evita hammering durante un outage Forgejo.
-            set_transient( $key, [ '_failed' => true ], self::CACHE_ERROR_TTL );
+            // Memorizza l'HTTP status per distinguere 404 (config errata) da 5xx
+            // (transitorio) o 0 (errore rete) nella colonna Stato dell'admin.
+            set_transient( $key, [
+                '_failed' => true,
+                'http'    => $this->api->get_last_status_code(),
+            ], self::CACHE_ERROR_TTL );
         }
 
         return $this->request_cache[ $plugin_file ] = $release;
