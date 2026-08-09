@@ -1,0 +1,9 @@
+# Files excluded from the distributed plugin zip (git archive / release).
+# Keeps dev/meta files in the repo but out of the production package, so
+# Plugin Check does not flag hidden files or unexpected markdown files.
+/.gitignore         export-ignore
+/.gitattributes     export-ignore
+/.distignore        export-ignore
+/.forgejo           export-ignore
+/README.it-IT.md    export-ignore
+/CHANGELOG.md       export-ignore
