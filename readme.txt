@@ -2,9 +2,9 @@
 Contributors: emanuelegori
 Tags: forgejo, gitea, updater, self-hosted, updates
 Requires at least: 6.0
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 2.10.0
+Stable tag: 2.11.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -93,6 +93,14 @@ Every 12 hours automatically, or immediately by clicking "Check for updates now"
 No. The remote version is read directly from the Version: header of the PHP file on the primary branch. Just update the version and push.
 
 == Changelog ==
+
+= 2.11.0 - 2026-09-16 =
+* Full internationalization: every user-facing string in the admin page, the install wizard and the admin notices now goes through the WordPress translation functions, with English as the source language.
+* Added `Text Domain` and `Domain Path` headers plus a `/languages` folder with the `.pot` template and the Italian translation (`it_IT`). WordPress loads them just in time, so no `load_plugin_textdomain()` call is needed.
+* Interpolated strings such as "Unexpected error (HTTP {$code})" rewritten as `sprintf()` calls with placeholders: as literals they could never have been translated.
+* The two pre-existing `__()` calls had Italian msgids (`Impostazioni`, `Documentazione`): they are now `Settings` and `Documentation`. Any external translation keyed on the old msgids must be remapped.
+* Debug messages sent to the error log are now in English and deliberately left out of gettext: they are diagnostics, not interface text.
+* The Italian translation reproduces the previous wording exactly, so the admin page in Italian looks identical to 2.10.0.
 
 = 2.10.0 - 2026-06-07 =
 * Aggiunto retry automatico (fino a 3 tentativi, backoff 250/500 ms) sui HTTP 5xx ricevuti da Forgejo. Risolve i 503 transitori dovuti al pool di connessioni reverse proxy saturato dal burst di richieste durante il check version. I 4xx (404, 401, 403) NON vengono ri-tentati: sono errori di configurazione, non transient.

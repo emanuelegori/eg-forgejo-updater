@@ -64,7 +64,7 @@ class EG_Forgejo_API {
         $version = $this->parse_version_header( $response );
 
         if ( ! $version ) {
-            $this->log_debug( "[EG Forgejo Updater] Header Version: non trovato in {$owner}/{$repo}/{$remote_file}" );
+            $this->log_debug( "[EG Forgejo Updater] Version header not found in {$owner}/{$repo}/{$remote_file}" );
             return null;
         }
 
@@ -323,7 +323,7 @@ class EG_Forgejo_API {
 
             if ( is_wp_error( $response ) ) {
                 $this->last_status_code = 0;
-                $this->log_debug( "[EG Forgejo Updater] Errore rete (tentativo {$attempt}/{$max_attempts}): " . $response->get_error_message() . " ({$url})" );
+                $this->log_debug( "[EG Forgejo Updater] Network error (attempt {$attempt}/{$max_attempts}): " . $response->get_error_message() . " ({$url})" );
                 if ( $attempt < $max_attempts ) {
                     usleep( $backoff_base_us * $attempt );
                     continue;
@@ -340,13 +340,13 @@ class EG_Forgejo_API {
 
             // 5xx: transitorio, ritenta con backoff.
             if ( $status_code >= 500 && $attempt < $max_attempts ) {
-                $this->log_debug( "[EG Forgejo Updater] HTTP {$status_code} (tentativo {$attempt}/{$max_attempts}, retry) ({$url})" );
+                $this->log_debug( "[EG Forgejo Updater] HTTP {$status_code} (attempt {$attempt}/{$max_attempts}, retrying) ({$url})" );
                 usleep( $backoff_base_us * $attempt );
                 continue;
             }
 
             // 4xx o ultimo tentativo: non ritentare.
-            $this->log_debug( "[EG Forgejo Updater] API ha risposto con HTTP {$status_code} ({$url})" );
+            $this->log_debug( "[EG Forgejo Updater] API responded with HTTP {$status_code} ({$url})" );
             return null;
         }
 

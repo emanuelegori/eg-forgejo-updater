@@ -193,7 +193,7 @@ class EG_Forgejo_Updater {
             // Usa le sezioni dal readme.txt (tutte quelle trovate dal parser).
             $sections = $release['sections'] ?? [];
             if ( empty( $sections['changelog'] ) ) {
-                $sections['changelog'] = '<p>Nessun changelog disponibile.</p>';
+                $sections['changelog'] = '<p>' . esc_html__( 'No changelog available.', 'eg-forgejo-updater' ) . '</p>';
             }
 
             $info = [
