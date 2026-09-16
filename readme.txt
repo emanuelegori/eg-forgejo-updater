@@ -166,6 +166,9 @@ No. The remote version is read directly from the Version: header of the PHP file
 
 == Upgrade Notice ==
 
+= 2.11.0 =
+The admin interface now follows your WordPress language: source strings are English and an Italian translation ships with the plugin. If you keep external translations, note that the `Impostazioni` and `Documentazione` msgids are now `Settings` and `Documentation`.
+
 = 2.9.5 =
 Improved popup: screenshots now limited to 560px, numbered list support in readme.txt parser.
 
