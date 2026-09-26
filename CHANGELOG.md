@@ -2,6 +2,28 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [2.12.0] - 2026-09-26
+
+### Added
+- I plugin gestiti che sono anche nella **directory di WordPress.org** vengono restituiti a WordPress: scheda "Visualizza dettagli" e aggiornamenti arrivano da lì. Il rilevamento legge il transient `update_plugins` che il core riempie con la risposta di api.wordpress.org: una voce con `id = w.org/plugins/<slug>` indica un plugin della directory. Nessuna chiamata in più per i plugin che non ci sono.
+- Verifica contro le omonimie: WordPress.org abbina i plugin solo per slug, quindi l'updater si fa da parte solo se i `Contributors:` del `readme.txt` **installato** hanno almeno un nome in comune con i `contributors` dell'API `plugins/info/1.2`. Esito in cache una settimana (`eg_fu_wporg_*`), 5 minuti in caso di errore.
+- Interruttore per plugin nella tabella admin, **Usa Forgejo** / **Automatico**, salvato nell'option `eg_forgejo_updater_channels`. Serve per provare su un sito una versione presente su Forgejo e non ancora su WordPress.org.
+- Stati nuovi in tabella: sorgente `wordpress.org`; in Stato "Slug occupato su WordPress.org" (rosso) e "Verifica WordPress.org non riuscita" (giallo).
+- `readme.txt`: la sezione External services dichiara la chiamata ad api.wordpress.org.
+
+### Fixed
+- Con la versione Forgejo pari a quella installata, `inject_updates()` faceva `unset()` anche dell'eventuale offerta di WordPress.org per lo stesso plugin. Ora per un plugin gestito da Forgejo le offerte di WordPress.org vengono tolte sempre, anche quando Forgejo non risponde (prima un'offerta di un omonimo sarebbe passata).
+
+### Why
+- Con `eg-social-timeline` pubblicato su WordPress.org, la scheda costruita dall'updater non aveva screenshot, banner, icone né `last_updated`/`active_installs`/`rating`, mostrava la tab "Upgrade Notice" e passava `tested` dal readme (`7.1`), da cui l'avviso "not tested with your current version" su WordPress 7.1.x. E i siti aggiornavano da Forgejo invece che dal canale con cui il plugin arriva a tutti gli altri.
+
+### Verified
+- Simulazione in produzione con la classe nuova caricata sotto altro nome (`wp eval-file`): 13 plugin gestiti, solo `eg-social-timeline` passa a WordPress.org (1.15.9); `plugin_info` restituisce il risultato intatto. Su un transient costruito ad arte: offerta di WordPress.org conservata per il plugin delegato, omonimo (`akismet`) respinto con stato `mismatch`, slug inesistente → `unverified` e plugin rimasto su Forgejo; canale forzato → scheda Forgejo.
+- `make-pot`, `msgfmt --check` (87 tradotte, 3 non tradotte ammesse), caricamento reale del `.mo`.
+- Plugin Check sul pacchetto: solo l'ERROR atteso `plugin_updater_detected`.
+
+---
+
 ## [2.11.0] - 2026-09-16
 
 ### Added

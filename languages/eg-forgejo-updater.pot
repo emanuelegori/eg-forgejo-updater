@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: EG Forgejo Updater 2.11.0\n"
+"Project-Id-Version: EG Forgejo Updater 2.12.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/eg-forgejo-updater\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-09-16T19:53:22+00:00\n"
+"POT-Creation-Date: 2026-09-26T14:27:46+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.10.0\n"
 "X-Domain: eg-forgejo-updater\n"
@@ -47,329 +47,370 @@ msgstr ""
 msgid "Documentation"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:54
+#: includes/class-eg-forgejo-admin.php:55
 msgid "Managed plugins"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:60
+#: includes/class-eg-forgejo-admin.php:61
 msgid "Plugin"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:61
+#: includes/class-eg-forgejo-admin.php:62
 msgid "Installed"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:62
+#: includes/class-eg-forgejo-admin.php:63
 msgid "Remote"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:63
-#: includes/class-eg-forgejo-admin.php:246
+#: includes/class-eg-forgejo-admin.php:64
+#: includes/class-eg-forgejo-admin.php:276
 msgid "Repository"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:64
+#: includes/class-eg-forgejo-admin.php:65
 msgid "Source"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:65
+#: includes/class-eg-forgejo-admin.php:66
 msgid "Status"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:104
+#: includes/class-eg-forgejo-admin.php:112
+msgid "Listed in the WordPress.org directory: details and updates come from there"
+msgstr ""
+
+#: includes/class-eg-forgejo-admin.php:114
 msgid "Automatically detected from the plugin header"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:106
+#: includes/class-eg-forgejo-admin.php:116
 msgid "Installed through Forgejo Updater"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:113
+#: includes/class-eg-forgejo-admin.php:127
+msgid "Update this plugin from Forgejo even though it is listed on WordPress.org"
+msgstr ""
+
+#: includes/class-eg-forgejo-admin.php:127
+msgid "Use Forgejo"
+msgstr ""
+
+#: includes/class-eg-forgejo-admin.php:129
+msgid "Forced to Forgejo. Go back to automatic detection"
+msgstr ""
+
+#: includes/class-eg-forgejo-admin.php:129
+msgid "Automatic"
+msgstr ""
+
+#: includes/class-eg-forgejo-admin.php:136
+msgid "A plugin with the same slug is on WordPress.org, but its contributors do not match the Contributors in this plugin's readme.txt. Updates stay on Forgejo."
+msgstr ""
+
+#: includes/class-eg-forgejo-admin.php:136
+msgid "Slug taken on WordPress.org"
+msgstr ""
+
+#: includes/class-eg-forgejo-admin.php:138
+msgid "Could not reach WordPress.org to verify the contributors. Updates stay on Forgejo until the next attempt."
+msgstr ""
+
+#: includes/class-eg-forgejo-admin.php:138
+msgid "WordPress.org check failed"
+msgstr ""
+
+#: includes/class-eg-forgejo-admin.php:143
 msgid "Plugin main file or branch not found. Check that remote_file, branch and repository name are correct."
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:113
+#: includes/class-eg-forgejo-admin.php:143
 msgid "HTTP 404 — wrong file/branch"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:115
+#: includes/class-eg-forgejo-admin.php:145
 msgid "Forgejo token rejected. Check the token scope and that the repository is included in it."
 msgstr ""
 
 #. translators: %d: HTTP status code.
-#: includes/class-eg-forgejo-admin.php:117
+#: includes/class-eg-forgejo-admin.php:147
 msgid "HTTP %d — token rejected"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:120
+#: includes/class-eg-forgejo-admin.php:150
 msgid "Forgejo server temporarily unavailable after 3 attempts. It will be retried on the next cycle."
 msgstr ""
 
 #. translators: %d: HTTP status code.
-#: includes/class-eg-forgejo-admin.php:122
+#: includes/class-eg-forgejo-admin.php:152
 msgid "HTTP %d — server busy"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:125
+#: includes/class-eg-forgejo-admin.php:155
 msgid "Network error (timeout or DNS). Check connectivity to the Forgejo server."
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:125
+#: includes/class-eg-forgejo-admin.php:155
 msgid "Network error"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:127
+#: includes/class-eg-forgejo-admin.php:157
 msgid "Unexpected response from the Forgejo server."
 msgstr ""
 
 #. translators: %d: HTTP status code.
-#: includes/class-eg-forgejo-admin.php:129
+#: includes/class-eg-forgejo-admin.php:159
 msgid "HTTP %d"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:133
+#: includes/class-eg-forgejo-admin.php:163
 msgid "Update"
 msgstr ""
 
 #. translators: %s: plugin name.
-#: includes/class-eg-forgejo-admin.php:137
+#: includes/class-eg-forgejo-admin.php:167
 msgid "Remove %s from the list?"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:145
+#: includes/class-eg-forgejo-admin.php:175
 msgid "Remove"
 msgstr ""
 
 #. translators: %s: name of the "Forgejo Plugin URI" plugin header, wrapped in a code tag.
-#: includes/class-eg-forgejo-admin.php:159
+#: includes/class-eg-forgejo-admin.php:189
 msgid "No plugin detected. Add the %s header to your plugins, or install one from Forgejo below."
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:172
+#: includes/class-eg-forgejo-admin.php:202
 msgid "Check for updates now"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:177
+#: includes/class-eg-forgejo-admin.php:207
 msgid "Install a plugin from Forgejo"
 msgstr ""
 
 #. translators: %s: name of the "Forgejo Plugin URI" plugin header, wrapped in a code tag.
-#: includes/class-eg-forgejo-admin.php:183
+#: includes/class-eg-forgejo-admin.php:213
 msgid "Paste the URL of a public Forgejo repository. The plugin must carry the %s header to support automatic updates."
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:195
+#: includes/class-eg-forgejo-admin.php:225
 msgid "Repository URL"
 msgstr ""
 
 #. translators: %s: example repository URL, wrapped in a code tag.
-#: includes/class-eg-forgejo-admin.php:205
+#: includes/class-eg-forgejo-admin.php:235
 msgid "Example: %s"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:215
+#: includes/class-eg-forgejo-admin.php:245
 msgid "Check and continue"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:222
+#: includes/class-eg-forgejo-admin.php:252
 msgid "Check results"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:240
+#: includes/class-eg-forgejo-admin.php:270
 msgid "Confirm installation"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:241
+#: includes/class-eg-forgejo-admin.php:271
 msgid "You are about to install the following plugin from Forgejo:"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:243
+#: includes/class-eg-forgejo-admin.php:273
 msgid "Name"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:244
+#: includes/class-eg-forgejo-admin.php:274
 msgid "Version"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:245
+#: includes/class-eg-forgejo-admin.php:275
 msgid "Author"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:252
+#: includes/class-eg-forgejo-admin.php:282
 msgid "Install plugin"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:253
+#: includes/class-eg-forgejo-admin.php:283
 msgid "Cancel"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:267
-#: includes/class-eg-forgejo-admin.php:564
-#: includes/class-eg-forgejo-admin.php:599
-#: includes/class-eg-forgejo-admin.php:625
+#: includes/class-eg-forgejo-admin.php:297
+#: includes/class-eg-forgejo-admin.php:594
+#: includes/class-eg-forgejo-admin.php:629
+#: includes/class-eg-forgejo-admin.php:655
+#: includes/class-eg-forgejo-admin.php:670
 msgid "Unauthorized access."
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:278
+#: includes/class-eg-forgejo-admin.php:308
 msgid "URL format"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:279
+#: includes/class-eg-forgejo-admin.php:309
 msgid "Forgejo/Gitea instance"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:280
+#: includes/class-eg-forgejo-admin.php:310
 msgid "Repository reachable"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:281
+#: includes/class-eg-forgejo-admin.php:311
 msgid "PHP file download"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:288
+#: includes/class-eg-forgejo-admin.php:318
 msgid "The host is unreachable or points to a private/reserved address."
 msgstr ""
 
 #. translators: %s: expected URL format, wrapped in a code tag.
-#: includes/class-eg-forgejo-admin.php:300
+#: includes/class-eg-forgejo-admin.php:330
 msgid "Invalid URL. Expected format: %s"
 msgstr ""
 
 #. translators: %s: detected Forgejo/Gitea version number.
-#: includes/class-eg-forgejo-admin.php:322
+#: includes/class-eg-forgejo-admin.php:352
 msgid "Version %s detected"
 msgstr ""
 
 #. translators: %s: wp-config.php file name, wrapped in a code tag.
-#: includes/class-eg-forgejo-admin.php:334
+#: includes/class-eg-forgejo-admin.php:364
 msgid "Instance detected (HTTP 401 — the token configured in %s is not valid, only public repositories will work)"
 msgstr ""
 
 #. translators: %s: network error message.
-#: includes/class-eg-forgejo-admin.php:344
-#: includes/class-eg-forgejo-admin.php:368
-#: includes/class-eg-forgejo-admin.php:442
+#: includes/class-eg-forgejo-admin.php:374
+#: includes/class-eg-forgejo-admin.php:398
+#: includes/class-eg-forgejo-admin.php:472
 msgid "Network error: %s"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:350
+#: includes/class-eg-forgejo-admin.php:380
 msgid "The address does not look like a Forgejo or Gitea instance. Check the URL."
 msgstr ""
 
 #. translators: %s: repository path, in owner/repo form.
-#: includes/class-eg-forgejo-admin.php:380
+#: includes/class-eg-forgejo-admin.php:410
 msgid "%s found"
 msgstr ""
 
 #. translators: %s: wp-config.php file name, wrapped in a code tag.
-#: includes/class-eg-forgejo-admin.php:390
+#: includes/class-eg-forgejo-admin.php:420
 msgid "Repository not found. Check that the URL is correct. If the repository is private, a token must be configured in %s."
 msgstr ""
 
 #. translators: %d: HTTP status code.
-#: includes/class-eg-forgejo-admin.php:401
+#: includes/class-eg-forgejo-admin.php:431
 msgid "The server returned an error (HTTP %d). Please try again later."
 msgstr ""
 
 #. translators: %s: plugin main file path, wrapped in a code tag.
-#: includes/class-eg-forgejo-admin.php:423
+#: includes/class-eg-forgejo-admin.php:453
 msgid "%s downloaded successfully"
 msgstr ""
 
 #. translators: %s: expected plugin main file name, wrapped in a code tag.
-#: includes/class-eg-forgejo-admin.php:433
+#: includes/class-eg-forgejo-admin.php:463
 msgid "File %s not found in the repository root. The plugin main file must be named after the repository."
 msgstr ""
 
 #. translators: %d: HTTP status code.
-#: includes/class-eg-forgejo-admin.php:447
+#: includes/class-eg-forgejo-admin.php:477
 msgid "Unexpected error (HTTP %d). Please try again later."
 msgstr ""
 
 #. translators: %s: plugin header name, e.g. "Plugin Name" or "Version".
-#: includes/class-eg-forgejo-admin.php:459
-#: includes/class-eg-forgejo-admin.php:479
+#: includes/class-eg-forgejo-admin.php:489
+#: includes/class-eg-forgejo-admin.php:509
 msgid "%s header"
 msgstr ""
 
 #. translators: %s: plugin header name, wrapped in a code tag.
-#: includes/class-eg-forgejo-admin.php:468
-#: includes/class-eg-forgejo-admin.php:488
+#: includes/class-eg-forgejo-admin.php:498
+#: includes/class-eg-forgejo-admin.php:518
 msgid "Header %s not found"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:498
+#: includes/class-eg-forgejo-admin.php:528
 msgid "Forgejo Updater compatibility"
 msgstr ""
 
 #. translators: %s: plugin header name, wrapped in a code tag.
-#: includes/class-eg-forgejo-admin.php:505
+#: includes/class-eg-forgejo-admin.php:535
 msgid "Header %s present"
 msgstr ""
 
 #. translators: %s: plugin header name, wrapped in a code tag.
-#: includes/class-eg-forgejo-admin.php:515
+#: includes/class-eg-forgejo-admin.php:545
 msgid "Header %s missing — automatic updates will not work"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:645
+#: includes/class-eg-forgejo-admin.php:708
 msgid "Plugin removed from the list."
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:646
+#: includes/class-eg-forgejo-admin.php:709
 msgid "Cache cleared. Updates checked again."
 msgstr ""
 
+#: includes/class-eg-forgejo-admin.php:710
+msgid "Update channel changed."
+msgstr ""
+
 #. translators: 1: installed plugin name, 2: URL of the WordPress plugins list.
-#: includes/class-eg-forgejo-admin.php:667
+#: includes/class-eg-forgejo-admin.php:731
 msgid "Plugin <strong>%1$s</strong> installed successfully. Activate it from the <a href=\"%2$s\">plugins list</a>."
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:683
+#: includes/class-eg-forgejo-admin.php:747
 msgid "Invalid URL. Paste the full URL of the Forgejo repository."
 msgstr ""
 
 #. translators: %s: example plugin main file path, wrapped in a code tag.
-#: includes/class-eg-forgejo-admin.php:686
+#: includes/class-eg-forgejo-admin.php:750
 msgid "Could not download the plugin main file. Check that the repository is public and that the file is named after the repository (e.g. %s)."
 msgstr ""
 
 #. translators: %s: name of the "Forgejo Plugin URI" plugin header, wrapped in a code tag.
-#: includes/class-eg-forgejo-admin.php:691
+#: includes/class-eg-forgejo-admin.php:755
 msgid "Incompatible plugin: the %s header is missing. The plugin does not support automatic updates through EG Forgejo Updater."
 msgstr ""
 
 #. translators: 1: "Plugin Name" header, 2: "Version" header, both wrapped in code tags.
-#: includes/class-eg-forgejo-admin.php:696
+#: includes/class-eg-forgejo-admin.php:760
 msgid "Incomplete plugin header: %1$s or %2$s is missing."
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:700
+#: includes/class-eg-forgejo-admin.php:764
 msgid "Session expired. Start the installation again."
 msgstr ""
 
 #. translators: %s: wp-content/plugins/ directory path, wrapped in a code tag.
-#: includes/class-eg-forgejo-admin.php:703
+#: includes/class-eg-forgejo-admin.php:767
 msgid "Installation failed. Check the permissions of the %s directory."
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:709
+#: includes/class-eg-forgejo-admin.php:773
 msgid "Unknown error."
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:822
+#: includes/class-eg-forgejo-admin.php:886
 msgid "Token:"
 msgstr ""
 
-#: includes/class-eg-forgejo-admin.php:824
+#: includes/class-eg-forgejo-admin.php:888
 msgid "Configured — private repositories supported"
 msgstr ""
 
 #. translators: 1: FORGEJO_ACCESS_TOKEN constant name, 2: wp-config.php file name, both wrapped in code tags.
-#: includes/class-eg-forgejo-admin.php:830
+#: includes/class-eg-forgejo-admin.php:894
 msgid "%1$s not defined in %2$s — public repositories only"
 msgstr ""
 
-#: includes/class-eg-forgejo-updater.php:196
+#: includes/class-eg-forgejo-updater.php:223
 msgid "No changelog available."
 msgstr ""

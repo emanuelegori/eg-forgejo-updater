@@ -108,6 +108,14 @@ Se `FORGEJO_BASE_URL` e definita, si puo usare anche il formato breve:
 
 I plugin rilevati automaticamente appaiono nella tabella con sorgente "auto" e non possono essere rimossi dalla lista (basta rimuovere l'header per escluderli).
 
+### Plugin presenti anche su WordPress.org
+
+Quando un plugin gestito viene pubblicato nella directory di WordPress.org, l'updater si fa da parte: la scheda "Visualizza dettagli" e gli aggiornamenti arrivano da WordPress.org, e la tabella mostra la sorgente `wordpress.org`.
+
+- **Rilevamento**: legge il transient `update_plugins` riempito dal controllo aggiornamenti di WordPress; una voce con `id = w.org/plugins/<slug>` indica un plugin della directory. Nessuna chiamata in più per i plugin che non ci sono.
+- **Omonimie**: WordPress.org abbina i plugin solo per slug della cartella. L'updater si fa da parte solo se la riga `Contributors:` del `readme.txt` installato ha almeno un nome in comune con i contributor del plugin su WordPress.org (`plugins/info/1.2`, in cache una settimana). Altrimenti il plugin resta su Forgejo e la colonna Stato mostra "Slug occupato su WordPress.org".
+- **Interruttore manuale**: il pulsante "Usa Forgejo" riporta un plugin della directory su Forgejo (salvato in `eg_forgejo_updater_channels`); "Automatico" annulla la scelta.
+
 ### Perché in wp-config.php e non nel database
 
 Salvare credenziali nel database WordPress (anche cifrate) le espone potenzialmente a plugin malevoli o a dump del database. `wp-config.php` è al di fuori del webroot in configurazioni standard e non viene mai servito da NGINX/Apache. Questo approccio è compatibile con Redis Object Cache perché non dipende dai transient per le credenziali.
@@ -212,7 +220,7 @@ Il logo SVG è incorporato inline nel PHP (`get_forgejo_svg()`), senza file di a
 |---|---|---|
 | `plugins_loaded` | bootstrap | Inizializzazione classi |
 | `site_transient_update_plugins` | Updater | Iniezione dati aggiornamento nel ciclo nativo WP |
-| `plugins_api` | Updater | Popup "Dettagli versione" nella dashboard |
+| `plugins_api` | Updater | Popup "Dettagli versione" nella dashboard (lasciato a WordPress per i plugin della directory) |
 | `plugin_row_meta` | Updater | Icona Forgejo e link repo nella lista plugin |
 | `http_request_args` | Updater | Aggiunta token Authorization per download repo privati |
 | `upgrader_source_selection` | Updater | Correzione nome cartella ZIP da zipball |
@@ -222,6 +230,7 @@ Il logo SVG è incorporato inline nel PHP (`get_forgejo_svg()`), senza file di a
 | `admin_post_eg_fu_install` | Admin | Installazione plugin da zip Forgejo |
 | `admin_post_eg_fu_delete` | Admin | Rimozione plugin dalla lista |
 | `admin_post_eg_fu_check` | Admin | Forza controllo aggiornamenti immediato |
+| `admin_post_eg_fu_channel` | Admin | Canale per plugin: automatico o forzato su Forgejo |
 | `admin_notices` | Admin | Notifiche feedback operazioni |
 
 ---

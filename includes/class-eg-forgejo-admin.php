@@ -11,6 +11,7 @@ class EG_Forgejo_Admin {
         add_action( 'admin_post_eg_fu_install',   [ $this, 'handle_install' ] );
         add_action( 'admin_post_eg_fu_delete',    [ $this, 'handle_delete' ] );
         add_action( 'admin_post_eg_fu_check',     [ $this, 'handle_check' ] );
+        add_action( 'admin_post_eg_fu_channel',   [ $this, 'handle_channel' ] );
         add_action( 'admin_notices',              [ $this, 'admin_notices' ] );
     }
 
@@ -57,11 +58,11 @@ class EG_Forgejo_Admin {
             <table class="wp-list-table widefat fixed striped" style="margin-top:8px">
                 <thead>
                     <tr>
-                        <th style="width:24%"><?php esc_html_e( 'Plugin', 'eg-forgejo-updater' ); ?></th>
-                        <th style="width:10%"><?php esc_html_e( 'Installed', 'eg-forgejo-updater' ); ?></th>
-                        <th style="width:10%"><?php esc_html_e( 'Remote', 'eg-forgejo-updater' ); ?></th>
-                        <th style="width:24%"><?php esc_html_e( 'Repository', 'eg-forgejo-updater' ); ?></th>
-                        <th style="width:10%"><?php esc_html_e( 'Source', 'eg-forgejo-updater' ); ?></th>
+                        <th style="width:22%"><?php esc_html_e( 'Plugin', 'eg-forgejo-updater' ); ?></th>
+                        <th style="width:9%"><?php esc_html_e( 'Installed', 'eg-forgejo-updater' ); ?></th>
+                        <th style="width:9%"><?php esc_html_e( 'Remote', 'eg-forgejo-updater' ); ?></th>
+                        <th style="width:22%"><?php esc_html_e( 'Repository', 'eg-forgejo-updater' ); ?></th>
+                        <th style="width:16%"><?php esc_html_e( 'Source', 'eg-forgejo-updater' ); ?></th>
                         <th style="width:22%"><?php esc_html_e( 'Status', 'eg-forgejo-updater' ); ?></th>
                     </tr>
                 </thead>
@@ -69,11 +70,18 @@ class EG_Forgejo_Admin {
                 <?php foreach ( $plugins as $plugin_file => $config ):
                     $wp_data       = $all_wp[ $plugin_file ] ?? [];
                     $installed_ver = $wp_data['Version'] ?? 'N/A';
-                    $cached        = get_transient( EG_Forgejo_Updater::TRANSIENT_PREFIX . md5( $plugin_file ) );
+                    $wporg         = $updater ? $updater->get_wporg_state( $plugin_file ) : [ 'state' => 'none', 'version' => '' ];
+                    $is_delegated  = 'delegated' === $wporg['state'];
+                    $channel       = $updater ? $updater->get_channel( $plugin_file ) : 'auto';
+                    $cached        = $is_delegated ? false : get_transient( EG_Forgejo_Updater::TRANSIENT_PREFIX . md5( $plugin_file ) );
                     $fetch_failed  = ( is_array( $cached ) && isset( $cached['_failed'] ) );
                     $valid_cached  = ( is_array( $cached ) && ! isset( $cached['_failed'] ) && isset( $cached['version'] ) ) ? $cached : false;
-                    $remote_ver    = $valid_cached ? $valid_cached['version'] : '—';
-                    $has_update    = $valid_cached && version_compare( $valid_cached['version'], $installed_ver, '>' );
+                    if ( $is_delegated ) {
+                        $remote_ver = '' !== $wporg['version'] ? $wporg['version'] : '—';
+                    } else {
+                        $remote_ver = $valid_cached ? $valid_cached['version'] : '—';
+                    }
+                    $has_update    = '—' !== $remote_ver && version_compare( $remote_ver, $installed_ver, '>' );
                     $plugin_base   = ! empty( $config['base_url'] ) ? $config['base_url'] : $base_url;
                     $repo_url      = $plugin_base . '/' . $config['owner'] . '/' . $config['repo'];
                     $is_auto       = ( $config['source'] ?? '' ) === 'auto';
@@ -100,13 +108,35 @@ class EG_Forgejo_Admin {
                         </a>
                     </td>
                     <td>
-                        <?php if ( $is_auto ): ?>
+                        <?php if ( $is_delegated ): ?>
+                            <span title="<?php esc_attr_e( 'Listed in the WordPress.org directory: details and updates come from there', 'eg-forgejo-updater' ); ?>">wordpress.org</span>
+                        <?php elseif ( $is_auto ): ?>
                             <span title="<?php esc_attr_e( 'Automatically detected from the plugin header', 'eg-forgejo-updater' ); ?>">auto</span>
                         <?php else: ?>
                             <span title="<?php esc_attr_e( 'Installed through Forgejo Updater', 'eg-forgejo-updater' ); ?>">forgejo</span>
                         <?php endif; ?>
+                        <?php if ( 'none' !== $wporg['state'] || 'forgejo' === $channel ):
+                            $force_forgejo = 'forgejo' !== $channel;
+                            ?>
+                        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline">
+                            <?php wp_nonce_field( 'eg_fu_channel_' . $plugin_file ); ?>
+                            <input type="hidden" name="action" value="eg_fu_channel">
+                            <input type="hidden" name="plugin_file" value="<?php echo esc_attr( $plugin_file ); ?>">
+                            <input type="hidden" name="channel" value="<?php echo $force_forgejo ? 'forgejo' : 'auto'; ?>">
+                            <?php if ( $force_forgejo ): ?>
+                            <button type="submit" class="button button-small" title="<?php esc_attr_e( 'Update this plugin from Forgejo even though it is listed on WordPress.org', 'eg-forgejo-updater' ); ?>"><?php esc_html_e( 'Use Forgejo', 'eg-forgejo-updater' ); ?></button>
+                            <?php else: ?>
+                            <button type="submit" class="button button-small" title="<?php esc_attr_e( 'Forced to Forgejo. Go back to automatic detection', 'eg-forgejo-updater' ); ?>"><?php esc_html_e( 'Automatic', 'eg-forgejo-updater' ); ?></button>
+                            <?php endif; ?>
+                        </form>
+                        <?php endif; ?>
                     </td>
                     <td>
+                        <?php if ( 'mismatch' === $wporg['state'] ): ?>
+                            <span style="color:#d63638" title="<?php esc_attr_e( 'A plugin with the same slug is on WordPress.org, but its contributors do not match the Contributors in this plugin\'s readme.txt. Updates stay on Forgejo.', 'eg-forgejo-updater' ); ?>">&#9888; <?php esc_html_e( 'Slug taken on WordPress.org', 'eg-forgejo-updater' ); ?></span><br>
+                        <?php elseif ( 'unverified' === $wporg['state'] ): ?>
+                            <span style="color:#b45309" title="<?php esc_attr_e( 'Could not reach WordPress.org to verify the contributors. Updates stay on Forgejo until the next attempt.', 'eg-forgejo-updater' ); ?>">&#9888; <?php esc_html_e( 'WordPress.org check failed', 'eg-forgejo-updater' ); ?></span><br>
+                        <?php endif; ?>
                         <?php if ( $fetch_failed ):
                             $http_code = isset( $cached['http'] ) ? (int) $cached['http'] : 0;
                             if ( 404 === $http_code ): ?>
@@ -635,6 +665,39 @@ class EG_Forgejo_Admin {
         exit;
     }
 
+    public function handle_channel(): void {
+        if ( ! current_user_can( 'install_plugins' ) ) {
+            wp_die( esc_html__( 'Unauthorized access.', 'eg-forgejo-updater' ) );
+        }
+
+        $plugin_file = sanitize_text_field( wp_unslash( $_POST['plugin_file'] ?? '' ) );
+        check_admin_referer( 'eg_fu_channel_' . $plugin_file );
+
+        $updater = $GLOBALS['eg_forgejo_updater'] ?? null;
+        $managed = $updater ? $updater->get_managed_plugins() : [];
+
+        if ( isset( $managed[ $plugin_file ] ) ) {
+            $channels = get_option( EG_Forgejo_Updater::CHANNELS_OPTION, [] );
+            $channels = is_array( $channels ) ? $channels : [];
+
+            if ( 'forgejo' === sanitize_key( $_POST['channel'] ?? '' ) ) {
+                $channels[ $plugin_file ] = 'forgejo';
+            } else {
+                unset( $channels[ $plugin_file ] );
+            }
+
+            update_option( EG_Forgejo_Updater::CHANNELS_OPTION, $channels );
+            // Nuovo controllo completo: le voci di WordPress.org e la release Forgejo ripartono da zero.
+            EG_Forgejo_Updater::force_check();
+        }
+
+        wp_safe_redirect( add_query_arg(
+            'eg_fu_channel', '1',
+            admin_url( 'plugins.php?page=eg-forgejo-updater' )
+        ) );
+        exit;
+    }
+
     public function admin_notices(): void {
         $screen = get_current_screen();
         if ( ! $screen || $screen->id !== 'plugins_page_eg-forgejo-updater' ) {
@@ -644,6 +707,7 @@ class EG_Forgejo_Admin {
         $notices = [
             'eg_fu_deleted'   => [ 'success', __( 'Plugin removed from the list.', 'eg-forgejo-updater' ) ],
             'eg_fu_checked'   => [ 'success', __( 'Cache cleared. Updates checked again.', 'eg-forgejo-updater' ) ],
+            'eg_fu_channel'   => [ 'success', __( 'Update channel changed.', 'eg-forgejo-updater' ) ],
         ];
 
         foreach ( $notices as $param => [ $type, $message ] ) {

@@ -4,7 +4,7 @@ Tags: forgejo, gitea, updater, self-hosted, updates
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 2.11.0
+Stable tag: 2.12.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -94,6 +94,13 @@ No. The remote version is read directly from the Version: header of the PHP file
 
 == Changelog ==
 
+= 2.12.0 - 2026-09-26 =
+* Plugins listed in the WordPress.org directory are now handed back to WordPress: the "View details" popup and the updates come from WordPress.org, with screenshots, banners and the official "Tested up to" value. Detection is automatic and uses the update check WordPress already runs, so plugins outside the directory cost no extra request.
+* Protection against slug collisions: WordPress.org matches plugins by slug only, so the updater steps aside only when the Contributors in the installed `readme.txt` match the plugin's contributors on WordPress.org. On a mismatch, or if WordPress.org cannot be reached, the plugin stays on Forgejo as before.
+* New per-plugin switch in the admin table, "Use Forgejo" / "Automatic", to keep updating a directory plugin from Forgejo (e.g. to test a version not yet released on WordPress.org).
+* Fix: when the Forgejo version matched the installed one, the updater also removed any update offered by WordPress.org for the same plugin. A plugin managed from Forgejo now never receives a WordPress.org offer, even when Forgejo cannot be reached.
+* The Source column shows `wordpress.org` for plugins handed back to the directory; the Status column flags a taken slug or a failed check.
+
 = 2.11.0 - 2026-09-16 =
 * Full internationalization: every user-facing string in the admin page, the install wizard and the admin notices now goes through the WordPress translation functions, with English as the source language.
 * Added `Text Domain` and `Domain Path` headers plus a `/languages` folder with the `.pot` template and the Italian translation (`it_IT`). WordPress loads them just in time, so no `load_plugin_textdomain()` call is needed.
@@ -166,6 +173,9 @@ No. The remote version is read directly from the Version: header of the PHP file
 
 == Upgrade Notice ==
 
+= 2.12.0 =
+Plugins listed on WordPress.org now get their details and updates from WordPress.org again. A per-plugin switch keeps one on Forgejo if needed.
+
 = 2.11.0 =
 The admin interface now follows your WordPress language: source strings are English and an Italian translation ships with the plugin. If you keep external translations, note that the `Impostazioni` and `Documentazione` msgids are now `Settings` and `Documentation`.
 
@@ -206,6 +216,10 @@ This is not a service hosted by the plugin author. Forgejo (https://forgejo.org/
 - When the user clicks "Check for updates now" on the plugin's admin page.
 - When the user clicks "Verify and continue" after pasting a repository URL into the "Install plugin from Forgejo" form (one `/api/v1/version` request and one `/api/v1/repos/{owner}/{repo}/contents` request).
 - When an update is applied: download of the ZIP archive from `{instance}/{owner}/{repo}/archive/{branch}.zip`.
+
+= WordPress.org plugin directory =
+
+For a managed plugin that WordPress's own update check reports as listed in the WordPress.org directory, the plugin sends one `GET https://api.wordpress.org/plugins/info/1.2/` request (`action=plugin_information` with the plugin slug) to compare its contributors with the `Contributors` line of the installed `readme.txt`. The result is cached for one week (five minutes after an error); the button "Check for updates now" clears it. No request is made for plugins that are not in the directory. Only the plugin slug is sent. Service: https://wordpress.org/plugins/ — terms: https://wordpress.org/about/privacy/
 
 = Data sent =
 

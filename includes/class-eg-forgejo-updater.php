@@ -9,9 +9,18 @@ class EG_Forgejo_Updater {
     private array $plugins;
     private array $request_cache = [];
 
+    /**
+     * Plugin gestiti che WordPress.org riconosce nel proprio controllo aggiornamenti:
+     * [ plugin_file => [ 'slug' => ..., 'version' => ... ] ]. Null finché non letto.
+     */
+    private ?array $wporg_listed = null;
+
     const TRANSIENT_PREFIX   = 'eg_fu_release_';
+    const WPORG_PREFIX       = 'eg_fu_wporg_';
+    const CHANNELS_OPTION    = 'eg_forgejo_updater_channels';
     const CACHE_TTL          = 43200; // 12 ore
     const CACHE_ERROR_TTL    = 300;   // 5 minuti — negative caching su errore API
+    const WPORG_TTL          = WEEK_IN_SECONDS;
 
     public function __construct() {
         $this->api     = new EG_Forgejo_API();
@@ -144,7 +153,20 @@ class EG_Forgejo_Updater {
             return $transient;
         }
 
+        $this->wporg_listed = $this->extract_wporg_listed( $transient );
+
         foreach ( $this->plugins as $plugin_file => $config ) {
+            // Plugin della directory: aggiornamenti e pacchetto restano quelli di WordPress.org.
+            if ( 'delegated' === $this->get_wporg_state( $plugin_file )['state'] ) {
+                continue;
+            }
+
+            // Gestito da Forgejo: un'offerta di WordPress.org per questo slug non va proposta
+            // (canale forzato, oppure slug omonimo di un plugin altrui).
+            if ( $this->is_wporg_entry( $transient->response[ $plugin_file ] ?? null ) ) {
+                unset( $transient->response[ $plugin_file ] );
+            }
+
             $release = $this->get_cached_release( $plugin_file, $config );
 
             if ( ! $release ) {
@@ -180,6 +202,11 @@ class EG_Forgejo_Updater {
         foreach ( $this->plugins as $plugin_file => $config ) {
             if ( dirname( $plugin_file ) !== $args->slug ) {
                 continue;
+            }
+
+            // Plugin della directory: la scheda la costruisce WordPress con i dati ufficiali.
+            if ( 'delegated' === $this->get_wporg_state( $plugin_file )['state'] ) {
+                return $result;
             }
 
             $release = $this->get_cached_release( $plugin_file, $config );
@@ -409,8 +436,163 @@ class EG_Forgejo_Updater {
 
         foreach ( $plugins as $plugin_file => $config ) {
             delete_transient( self::TRANSIENT_PREFIX . md5( $plugin_file ) );
+            delete_transient( self::WPORG_PREFIX . md5( $plugin_file ) );
         }
         delete_site_transient( 'update_plugins' );
+    }
+
+    /**
+     * Canale scelto per un plugin: 'auto' (predefinito) o 'forgejo' (forzato).
+     */
+    public function get_channel( string $plugin_file ): string {
+        $channels = get_option( self::CHANNELS_OPTION, [] );
+        return ( is_array( $channels ) && ( $channels[ $plugin_file ] ?? '' ) === 'forgejo' ) ? 'forgejo' : 'auto';
+    }
+
+    /**
+     * Rapporto di un plugin gestito con la directory di WordPress.org.
+     *
+     * Stati:
+     * - none:       WordPress.org non lo riconosce, lo gestisce Forgejo
+     * - delegated:  è nella directory ed è verificato come nostro, l'updater si fa da parte
+     * - forced:     è nella directory, ma il canale è forzato su Forgejo
+     * - mismatch:   slug presente nella directory con Contributors diversi o assenti
+     * - unverified: verifica dei Contributors non riuscita (errore di rete/API), riprova tra 5 minuti
+     *
+     * Nel dubbio (mismatch, unverified) il plugin resta a Forgejo, come prima della 2.12.0.
+     *
+     * @return array{state: string, version: string}
+     */
+    public function get_wporg_state( string $plugin_file ): array {
+        $listed = $this->get_wporg_listed()[ $plugin_file ] ?? null;
+
+        if ( ! $listed ) {
+            return [ 'state' => 'none', 'version' => '' ];
+        }
+
+        if ( 'forgejo' === $this->get_channel( $plugin_file ) ) {
+            $state = 'forced';
+        } else {
+            $match = $this->verify_wporg_owner( $plugin_file, $listed['slug'] );
+            $state = null === $match ? 'unverified' : ( $match ? 'delegated' : 'mismatch' );
+        }
+
+        return [ 'state' => $state, 'version' => $listed['version'] ];
+    }
+
+    /**
+     * Plugin gestiti presenti nel transient update_plugins così come l'ha salvato il core,
+     * cioè senza le modifiche di inject_updates().
+     */
+    private function get_wporg_listed(): array {
+        if ( null === $this->wporg_listed ) {
+            remove_filter( 'site_transient_update_plugins', [ $this, 'inject_updates' ] );
+            $raw = get_site_transient( 'update_plugins' );
+            add_filter( 'site_transient_update_plugins', [ $this, 'inject_updates' ] );
+
+            $this->wporg_listed = $this->extract_wporg_listed( $raw );
+        }
+
+        return $this->wporg_listed;
+    }
+
+    /**
+     * Estrae dal transient i plugin gestiti che il controllo di WordPress.org ha riconosciuto.
+     * Le voci di WordPress.org portano id = "w.org/plugins/<slug>"; quelle iniettate da
+     * questo plugin non hanno id.
+     */
+    private function extract_wporg_listed( $transient ): array {
+        $listed = [];
+
+        if ( ! is_object( $transient ) ) {
+            return $listed;
+        }
+
+        foreach ( [ 'no_update', 'response' ] as $group ) {
+            foreach ( (array) ( $transient->$group ?? [] ) as $plugin_file => $item ) {
+                if ( ! isset( $this->plugins[ $plugin_file ] ) || ! $this->is_wporg_entry( $item ) ) {
+                    continue;
+                }
+                $listed[ $plugin_file ] = [
+                    'slug'    => substr( $item->id, strlen( 'w.org/plugins/' ) ),
+                    'version' => (string) ( $item->new_version ?? '' ),
+                ];
+            }
+        }
+
+        return $listed;
+    }
+
+    private function is_wporg_entry( $item ): bool {
+        return is_object( $item ) && isset( $item->id ) && is_string( $item->id ) && str_starts_with( $item->id, 'w.org/plugins/' );
+    }
+
+    /**
+     * Verifica che lo slug su WordPress.org appartenga davvero a questo plugin:
+     * almeno un nome in comune fra i Contributors del readme.txt installato e quelli
+     * della directory. WordPress.org abbina i plugin solo per slug, quindi senza questo
+     * controllo un omonimo altrui potrebbe sostituire il plugin.
+     *
+     * @return bool|null true/false = esito, null = verifica non riuscita.
+     */
+    private function verify_wporg_owner( string $plugin_file, string $slug ): ?bool {
+        $key    = self::WPORG_PREFIX . md5( $plugin_file );
+        $cached = get_transient( $key );
+
+        if ( is_array( $cached ) ) {
+            return isset( $cached['_failed'] ) ? null : (bool) ( $cached['match'] ?? false );
+        }
+
+        $local = $this->get_local_contributors( $plugin_file );
+        if ( ! $local ) {
+            set_transient( $key, [ 'match' => false ], self::WPORG_TTL );
+            return false;
+        }
+
+        $url = 'https://api.wordpress.org/plugins/info/1.2/?' . http_build_query( [
+            'action'  => 'plugin_information',
+            'request' => [
+                'slug'   => $slug,
+                'fields' => [ 'sections' => 0, 'versions' => 0, 'reviews' => 0 ],
+            ],
+        ] );
+
+        $response = wp_remote_get( $url, [ 'timeout' => 10 ] );
+        $body     = is_wp_error( $response ) ? null : json_decode( wp_remote_retrieve_body( $response ), true );
+
+        if ( 200 !== wp_remote_retrieve_response_code( $response ) || ! is_array( $body ) ) {
+            set_transient( $key, [ '_failed' => true ], self::CACHE_ERROR_TTL );
+            return null;
+        }
+
+        $remote = array_map( 'strtolower', array_keys( (array) ( $body['contributors'] ?? [] ) ) );
+        $match  = (bool) array_intersect( $local, $remote );
+
+        set_transient( $key, [ 'match' => $match ], self::WPORG_TTL );
+
+        return $match;
+    }
+
+    /**
+     * Contributors (username WordPress.org) dichiarati nel readme.txt installato.
+     */
+    private function get_local_contributors( string $plugin_file ): array {
+        $dir = dirname( $plugin_file );
+        if ( '.' === $dir ) {
+            return [];
+        }
+
+        $readme = WP_PLUGIN_DIR . '/' . $dir . '/readme.txt';
+        if ( ! is_readable( $readme ) ) {
+            return [];
+        }
+
+        $data = get_file_data( $readme, [ 'contributors' => 'Contributors' ] );
+
+        return array_values( array_filter( array_map(
+            fn( string $name ) => strtolower( trim( $name ) ),
+            explode( ',', $data['contributors'] ?? '' )
+        ) ) );
     }
 
     /**
