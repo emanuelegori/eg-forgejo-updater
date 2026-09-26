@@ -106,11 +106,11 @@ Se `FORGEJO_BASE_URL` e definita, si puo usare anche il formato breve:
  * Forgejo Plugin URI: owner/il-mio-plugin
 ```
 
-I plugin rilevati automaticamente appaiono nella tabella con sorgente "auto" e non possono essere rimossi dalla lista (basta rimuovere l'header per escluderli).
+I plugin rilevati automaticamente non possono essere rimossi dalla lista (basta rimuovere l'header per escluderli); il tooltip della colonna Sorgente dice se un plugin è stato rilevato dall'header o installato dal form.
 
 ### Plugin presenti anche su WordPress.org
 
-Quando un plugin gestito viene pubblicato nella directory di WordPress.org, l'updater si fa da parte: la scheda "Visualizza dettagli" e gli aggiornamenti arrivano da WordPress.org, e la tabella mostra la sorgente `wordpress.org`.
+Quando un plugin gestito viene pubblicato nella directory di WordPress.org, l'updater si fa da parte: la scheda "Visualizza dettagli" e gli aggiornamenti arrivano da WordPress.org. Nella tabella admin la colonna Sorgente mostra `WordPress.org` e la colonna Repository punta alla pagina del plugin su WordPress.org.
 
 - **Rilevamento**: legge il transient `update_plugins` riempito dal controllo aggiornamenti di WordPress; una voce con `id = w.org/plugins/<slug>` indica un plugin della directory. Nessuna chiamata in più per i plugin che non ci sono.
 - **Omonimie**: WordPress.org abbina i plugin solo per slug della cartella. L'updater si fa da parte solo se la riga `Contributors:` del `readme.txt` installato ha almeno un nome in comune con i contributor del plugin su WordPress.org (`plugins/info/1.2`, in cache una settimana). Altrimenti il plugin resta su Forgejo e la colonna Stato mostra "Slug occupato su WordPress.org".

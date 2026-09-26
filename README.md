@@ -108,11 +108,11 @@ If `FORGEJO_BASE_URL` is defined, the short form can also be used:
  * Forgejo Plugin URI: owner/my-plugin
 ```
 
-Plugins detected automatically appear in the table with source "auto" and cannot be removed from the list (just remove the header to exclude them).
+Plugins detected automatically cannot be removed from the list (just remove the header to exclude them); the tooltip on the Source column says whether a plugin was detected from its header or installed through the form.
 
 ### Plugins also listed on WordPress.org
 
-When a managed plugin is published in the WordPress.org directory, the updater steps aside: the "View details" popup and the updates come from WordPress.org, and the table shows the source `wordpress.org`.
+When a managed plugin is published in the WordPress.org directory, the updater steps aside: the "View details" popup and the updates come from WordPress.org. In the admin table the Source column shows `WordPress.org` and the Repository column links to the plugin's WordPress.org page.
 
 - **Detection** reads the `update_plugins` transient filled by WordPress's own update check: an entry with `id = w.org/plugins/<slug>` means the plugin is in the directory. No extra request for plugins that are not.
 - **Slug collisions**: WordPress.org matches plugins by folder slug only. The updater steps aside only if the `Contributors:` line of the installed `readme.txt` shares at least one name with the plugin's contributors on WordPress.org (`plugins/info/1.2`, cached for one week). Otherwise the plugin stays on Forgejo and the Status column shows "Slug taken on WordPress.org".

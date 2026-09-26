@@ -99,7 +99,8 @@ No. The remote version is read directly from the Version: header of the PHP file
 * Protection against slug collisions: WordPress.org matches plugins by slug only, so the updater steps aside only when the Contributors in the installed `readme.txt` match the plugin's contributors on WordPress.org. On a mismatch, or if WordPress.org cannot be reached, the plugin stays on Forgejo as before.
 * New per-plugin switch in the admin table, "Use Forgejo" / "Automatic", to keep updating a directory plugin from Forgejo (e.g. to test a version not yet released on WordPress.org).
 * Fix: when the Forgejo version matched the installed one, the updater also removed any update offered by WordPress.org for the same plugin. A plugin managed from Forgejo now never receives a WordPress.org offer, even when Forgejo cannot be reached.
-* The Source column shows `wordpress.org` for plugins handed back to the directory; the Status column flags a taken slug or a failed check.
+* Admin table: the Source column now shows where updates come from, `Forgejo` or `WordPress.org` (how the plugin was registered moves to the tooltip); for directory plugins the Repository column links to the WordPress.org page; the channel button always sits on its own line.
+* The Status column is never empty: "Up to date", the Update button, the WordPress.org version when a directory plugin is forced to Forgejo, or a warning (taken slug, failed check, HTTP errors).
 
 = 2.11.0 - 2026-09-16 =
 * Full internationalization: every user-facing string in the admin page, the install wizard and the admin notices now goes through the WordPress translation functions, with English as the source language.

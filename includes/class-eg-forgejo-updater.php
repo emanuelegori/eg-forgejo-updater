@@ -461,13 +461,13 @@ class EG_Forgejo_Updater {
      *
      * Nel dubbio (mismatch, unverified) il plugin resta a Forgejo, come prima della 2.12.0.
      *
-     * @return array{state: string, version: string}
+     * @return array{state: string, slug: string, version: string}
      */
     public function get_wporg_state( string $plugin_file ): array {
         $listed = $this->get_wporg_listed()[ $plugin_file ] ?? null;
 
         if ( ! $listed ) {
-            return [ 'state' => 'none', 'version' => '' ];
+            return [ 'state' => 'none', 'slug' => '', 'version' => '' ];
         }
 
         if ( 'forgejo' === $this->get_channel( $plugin_file ) ) {
@@ -477,7 +477,7 @@ class EG_Forgejo_Updater {
             $state = null === $match ? 'unverified' : ( $match ? 'delegated' : 'mismatch' );
         }
 
-        return [ 'state' => $state, 'version' => $listed['version'] ];
+        return [ 'state' => $state, 'slug' => $listed['slug'], 'version' => $listed['version'] ];
     }
 
     /**

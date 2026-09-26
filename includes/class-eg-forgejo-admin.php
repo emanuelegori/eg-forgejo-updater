@@ -70,7 +70,7 @@ class EG_Forgejo_Admin {
                 <?php foreach ( $plugins as $plugin_file => $config ):
                     $wp_data       = $all_wp[ $plugin_file ] ?? [];
                     $installed_ver = $wp_data['Version'] ?? 'N/A';
-                    $wporg         = $updater ? $updater->get_wporg_state( $plugin_file ) : [ 'state' => 'none', 'version' => '' ];
+                    $wporg         = $updater ? $updater->get_wporg_state( $plugin_file ) : [ 'state' => 'none', 'slug' => '', 'version' => '' ];
                     $is_delegated  = 'delegated' === $wporg['state'];
                     $channel       = $updater ? $updater->get_channel( $plugin_file ) : 'auto';
                     $cached        = $is_delegated ? false : get_transient( EG_Forgejo_Updater::TRANSIENT_PREFIX . md5( $plugin_file ) );
@@ -103,22 +103,28 @@ class EG_Forgejo_Admin {
                         <?php endif; ?>
                     </td>
                     <td>
+                        <?php if ( $is_delegated ): ?>
+                        <a href="<?php echo esc_url( 'https://wordpress.org/plugins/' . $wporg['slug'] . '/' ); ?>" target="_blank" rel="noopener noreferrer">
+                            <?php echo esc_html( 'wordpress.org/plugins/' . $wporg['slug'] ); ?>
+                        </a>
+                        <?php else: ?>
                         <a href="<?php echo esc_url( $repo_url ); ?>" target="_blank" rel="noopener noreferrer">
                             <?php echo esc_html( $config['owner'] . '/' . $config['repo'] ); ?>
                         </a>
+                        <?php endif; ?>
                     </td>
                     <td>
                         <?php if ( $is_delegated ): ?>
-                            <span title="<?php esc_attr_e( 'Listed in the WordPress.org directory: details and updates come from there', 'eg-forgejo-updater' ); ?>">wordpress.org</span>
+                            <span title="<?php esc_attr_e( 'Listed in the WordPress.org directory: details and updates come from there', 'eg-forgejo-updater' ); ?>">WordPress.org</span>
                         <?php elseif ( $is_auto ): ?>
-                            <span title="<?php esc_attr_e( 'Automatically detected from the plugin header', 'eg-forgejo-updater' ); ?>">auto</span>
+                            <span title="<?php esc_attr_e( 'Automatically detected from the plugin header', 'eg-forgejo-updater' ); ?>">Forgejo</span>
                         <?php else: ?>
-                            <span title="<?php esc_attr_e( 'Installed through Forgejo Updater', 'eg-forgejo-updater' ); ?>">forgejo</span>
+                            <span title="<?php esc_attr_e( 'Installed through Forgejo Updater', 'eg-forgejo-updater' ); ?>">Forgejo</span>
                         <?php endif; ?>
                         <?php if ( 'none' !== $wporg['state'] || 'forgejo' === $channel ):
                             $force_forgejo = 'forgejo' !== $channel;
                             ?>
-                        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline">
+                        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:4px">
                             <?php wp_nonce_field( 'eg_fu_channel_' . $plugin_file ); ?>
                             <input type="hidden" name="action" value="eg_fu_channel">
                             <input type="hidden" name="plugin_file" value="<?php echo esc_attr( $plugin_file ); ?>">
@@ -161,6 +167,14 @@ class EG_Forgejo_Admin {
                             <?php endif;
                         elseif ( $has_update ): ?>
                             <a href="<?php echo esc_url( $update_url ); ?>" class="button button-primary button-small"><?php esc_html_e( 'Update', 'eg-forgejo-updater' ); ?></a>
+                        <?php elseif ( '—' !== $remote_ver ): ?>
+                            <span style="color:#008a20">&#10003; <?php esc_html_e( 'Up to date', 'eg-forgejo-updater' ); ?></span>
+                        <?php endif; ?>
+                        <?php if ( 'forced' === $wporg['state'] && '' !== $wporg['version'] ): ?>
+                            <br><span style="color:#6b7280" title="<?php esc_attr_e( 'Version currently published in the WordPress.org directory', 'eg-forgejo-updater' ); ?>"><?php
+                                /* translators: %s: plugin version published on WordPress.org. */
+                                printf( esc_html__( 'On WordPress.org: %s', 'eg-forgejo-updater' ), esc_html( $wporg['version'] ) );
+                            ?></span>
                         <?php endif; ?>
                         <?php if ( ! $is_auto ):
                             /* translators: %s: plugin name. */
