@@ -3,9 +3,13 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-class EG_Forgejo_API {
+class EG_Forgejo_Updater_API {
 
-    private ?string $token;
+    /**
+     * Mappa istanza → token, letta da EG_FORGEJO_UPDATER_TOKENS in wp-config.php.
+     * Chiavi normalizzate in "https://host[:porta]". Null finché non letta.
+     */
+    private static ?array $tokens = null;
 
     /**
      * HTTP status code of the most recent api_get_raw() call.
@@ -15,8 +19,69 @@ class EG_Forgejo_API {
      */
     private int $last_status_code = 0;
 
-    public function __construct() {
-        $this->token = defined( 'FORGEJO_ACCESS_TOKEN' ) ? FORGEJO_ACCESS_TOKEN : null;
+    /**
+     * Legge la mappa dei token da wp-config.php:
+     *
+     *     define( 'EG_FORGEJO_UPDATER_TOKENS', array(
+     *         'https://git.example.com' => 'token',
+     *     ) );
+     *
+     * Valgono solo le chiavi https con un host; percorso, maiuscole e slash finale
+     * vengono ignorati. Le voci non valide si scartano (il pannello le conta).
+     *
+     * @return array<string, string> Origine normalizzata => token.
+     */
+    public static function get_tokens(): array {
+        if ( null !== self::$tokens ) {
+            return self::$tokens;
+        }
+
+        self::$tokens = [];
+        $map          = defined( 'EG_FORGEJO_UPDATER_TOKENS' ) ? constant( 'EG_FORGEJO_UPDATER_TOKENS' ) : [];
+
+        foreach ( is_array( $map ) ? $map : [] as $instance => $token ) {
+            $origin = self::origin( (string) $instance );
+            if ( '' !== $origin && is_string( $token ) && '' !== trim( $token ) ) {
+                self::$tokens[ $origin ] = trim( $token );
+            }
+        }
+
+        return self::$tokens;
+    }
+
+    /**
+     * Numero di voci della mappa scartate perché non valide.
+     */
+    public static function count_invalid_tokens(): int {
+        $map = defined( 'EG_FORGEJO_UPDATER_TOKENS' ) ? constant( 'EG_FORGEJO_UPDATER_TOKENS' ) : [];
+
+        return is_array( $map ) ? count( $map ) - count( self::get_tokens() ) : 1;
+    }
+
+    /**
+     * Origine "https://host[:porta]" di un URL, oppure '' se non è https.
+     * Il token non viaggia mai in chiaro: un'istanza http non ne riceve.
+     */
+    public static function origin( string $url ): string {
+        $parts = wp_parse_url( trim( $url ) );
+
+        if ( empty( $parts['host'] ) || 'https' !== strtolower( $parts['scheme'] ?? '' ) ) {
+            return '';
+        }
+
+        $port = isset( $parts['port'] ) && 443 !== (int) $parts['port'] ? ':' . (int) $parts['port'] : '';
+
+        return 'https://' . strtolower( $parts['host'] ) . $port;
+    }
+
+    /**
+     * Token dell'istanza a cui punta l'URL, o null. Confronto esatto di schema,
+     * host e porta: un token non parte mai verso un'istanza diversa dalla sua.
+     */
+    public static function token_for( string $url ): ?string {
+        $origin = self::origin( $url );
+
+        return '' !== $origin ? ( self::get_tokens()[ $origin ] ?? null ) : null;
     }
 
     public function get_last_status_code(): int {
@@ -378,7 +443,7 @@ class EG_Forgejo_API {
      * `get_last_status_code()` anche quando questa funzione ritorna null.
      */
     private function api_get_raw( string $url, string $accept = 'text/plain' ): ?string {
-        $args            = $this->build_request_args( $accept );
+        $args            = self::request_args( $url, $accept );
         $max_attempts    = 3;
         $backoff_base_us = 250000; // 250 ms × $attempt → 250 / 500 ms tra tentativi
 
@@ -420,9 +485,11 @@ class EG_Forgejo_API {
     }
 
     /**
-     * Costruisce gli argomenti per wp_remote_get con autenticazione.
+     * Argomenti per wp_remote_get verso un'istanza Forgejo: il token è quello
+     * dell'istanza dell'URL, se la mappa ne ha uno. Niente redirect, così il
+     * token non segue la richiesta verso un altro host.
      */
-    private function build_request_args( string $accept ): array {
+    public static function request_args( string $url, string $accept = 'application/json' ): array {
         $args = [
             'timeout'     => 10,
             'redirection' => 0,
@@ -431,18 +498,11 @@ class EG_Forgejo_API {
             ],
         ];
 
-        if ( $this->token ) {
-            $args['headers']['Authorization'] = 'token ' . $this->token;
+        $token = self::token_for( $url );
+        if ( null !== $token ) {
+            $args['headers']['Authorization'] = 'token ' . $token;
         }
 
         return $args;
-    }
-
-    public function has_token(): bool {
-        return ! empty( $this->token );
-    }
-
-    public function get_token(): ?string {
-        return $this->token;
     }
 }

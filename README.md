@@ -2,9 +2,7 @@
 
 > 🇬🇧 English · [🇮🇹 Italiano](README.it-IT.md)
 
-Minimal WordPress plugin that automatically updates plugins hosted on a self-hosted Forgejo instance.
-
-A lightweight replacement for Git Updater: no ad banners, no Redis compatibility issues, token saved in `wp-config.php` once and for all.
+WordPress plugin that installs and updates plugins hosted on your own Forgejo or Gitea instances, one or more at the same time, with access tokens kept in `wp-config.php`.
 
 ---
 
@@ -16,13 +14,14 @@ eg-forgejo-updater/
 ├── uninstall.php                     # Data cleanup on uninstall
 ├── index.php                         # Directory listing protection
 ├── readme.txt                        # Standard WordPress readme
-├── CHANGELOG.md                      # Changelog
+├── changelog.txt                     # Changelog of versions before 3.0.0
+├── CHANGELOG.md                      # Development log (not in the package)
 ├── LICENSE                           # GPL-2.0-or-later
 └── includes/
-    ├── class-eg-forgejo-api.php      # Forgejo REST API client
-    ├── class-eg-forgejo-updater.php  # WordPress hooks for update detection and install
-    ├── class-eg-forgejo-admin.php    # Admin page (Plugins submenu)
-    └── index.php                     # Directory listing protection
+    ├── class-eg-forgejo-updater-api.php    # Forgejo REST API client and token map
+    ├── class-eg-forgejo-updater.php        # WordPress hooks for update detection and install
+    ├── class-eg-forgejo-updater-admin.php  # Admin page (Plugins submenu)
+    └── index.php                           # Directory listing protection
 ```
 
 ---
@@ -31,7 +30,7 @@ eg-forgejo-updater/
 
 - WordPress 6.0 or later
 - PHP 8.0 or later (uses typed properties and named arguments)
-- Forgejo instance reachable over HTTPS from the WordPress host
+- Forgejo or Gitea instances reachable over HTTPS from the WordPress host
 - For each managed plugin: a **release** in the corresponding Forgejo repo is recommended (without releases, updates come from the primary branch)
 
 ---
@@ -39,7 +38,7 @@ eg-forgejo-updater/
 ## Installation
 
 1. Upload the `eg-forgejo-updater/` folder to `wp-content/plugins/`
-2. Add `FORGEJO_ACCESS_TOKEN` to `wp-config.php` (required for private repos)
+2. Add `EG_FORGEJO_UPDATER_TOKENS` to `wp-config.php` (required for private repos)
 3. Activate the plugin from Dashboard > Plugins
 4. Plugins with a `Forgejo Plugin URI` or `Gitea Plugin URI` header are detected automatically
 5. To install additional plugins from Forgejo, use the built-in feature described below
@@ -48,17 +47,18 @@ eg-forgejo-updater/
 
 ## Configuration in wp-config.php
 
-Add these lines **before** the line `/* That's all, stop editing! */`:
+Add one access token per instance **before** the line `/* That's all, stop editing! */`:
 
 ```php
-// Personal access token (required for private repos)
-define( 'FORGEJO_ACCESS_TOKEN', 'your_token_here' );
-
-// Base URL of the Forgejo instance (optional since v2.0 — derived from the plugin header)
-define( 'FORGEJO_BASE_URL', 'https://git.example.com' );
+define( 'EG_FORGEJO_UPDATER_TOKENS', array(
+    'https://git.example.com'  => 'token_for_this_instance',
+    'https://code.example.org' => 'token_for_the_other_instance',
+) );
 ```
 
-### How to create FORGEJO_ACCESS_TOKEN
+Keys are the https address of each instance; path, case and trailing slash are ignored, a port other than 443 must be written (`https://git.example.com:8443`). Entries with an `http://` key or an empty token are ignored and reported on the admin page. Public repositories need no entry.
+
+### How to create an access token
 
 1. Log in to your Forgejo instance with your account
 2. Go to **Settings → Applications → Manage Access Tokens**
@@ -69,22 +69,22 @@ define( 'FORGEJO_BASE_URL', 'https://git.example.com' );
 
 An administrator account is not required: the account that owns the repositories you need to manage is enough.
 
-### Notes on the FORGEJO_ACCESS_TOKEN constant
+### Where the tokens go
 
-Required for private repos. The token is used in two places:
+Each token is sent in the `Authorization: token xxx` header:
 
-1. In the `Authorization: token xxx` header of Forgejo REST API calls
-2. In the `Authorization: token xxx` header of the ZIP download request during the update
+1. of the plugin's own Forgejo REST API calls to that instance
+2. of the download of the package being installed or updated, when it comes from that instance
 
-The token is added **only** to requests directed to known Forgejo URLs (from the `FORGEJO_BASE_URL` constant and/or from plugin headers). It is never sent to third-party domains.
+The match is exact on scheme, host and port: a token is never sent to another instance, not even when a plugin header points elsewhere. The `http_request_args` filter only attaches it to package URLs chosen by the updater, so requests made by other plugins to the same instance stay anonymous. When a token is attached, redirects are disabled, because WordPress would forward the `Authorization` header to the redirect target.
 
-### Notes on the FORGEJO_BASE_URL constant
+### Upgrading from 2.x
 
-**Deprecated.** The `Forgejo Plugin URI` header should always contain the full repository URL (e.g. `https://git.example.com/owner/repo`) — the base URL is automatically derived from there. Defining `FORGEJO_BASE_URL` in `wp-config.php` is not needed and ties the plugin to a specific URL, hurting portability if the Forgejo instance changes.
+`FORGEJO_ACCESS_TOKEN` is no longer read: move its value into `EG_FORGEJO_UPDATER_TOKENS` before updating, then remove it (the admin page reminds you while it is still defined). `FORGEJO_BASE_URL` and the short `owner/repo` header form are no longer used by this plugin; leave the constant in place if another plugin needs it.
 
 ## Plugin auto-discovery
 
-Since v2.0 the plugin automatically detects the plugins to manage by reading the header of the main PHP file. Two headers are supported, compatible with Git Updater:
+The plugin detects the plugins to manage by reading the header of the main PHP file. Two headers are supported; the value is always the full repository URL:
 
 ```php
 /**
@@ -102,12 +102,6 @@ or:
  */
 ```
 
-If `FORGEJO_BASE_URL` is defined, the short form can also be used:
-
-```php
- * Forgejo Plugin URI: owner/my-plugin
-```
-
 Plugins detected automatically cannot be removed from the list (just remove the header to exclude them); the tooltip on the Source column says whether a plugin was detected from its header or installed through the form.
 
 ### Plugins also listed on WordPress.org
@@ -120,7 +114,7 @@ When a managed plugin is published in the WordPress.org directory, the updater s
 
 ### Why in wp-config.php and not in the database
 
-Saving credentials in the WordPress database (even encrypted) potentially exposes them to malicious plugins or database dumps. `wp-config.php` lies outside the webroot in standard setups and is never served by NGINX/Apache. This approach is compatible with Redis Object Cache because it does not rely on transients for credentials.
+Tokens in `wp-config.php` stay out of database dumps and backups, cannot be read or changed from the WordPress admin, and do not depend on transients or the object cache.
 
 ---
 
@@ -132,7 +126,7 @@ Saving credentials in the WordPress database (even encrypted) potentially expose
 WordPress scheduler (every 12h) or manual action
   └── Filter site_transient_update_plugins
         └── For each plugin with a Forgejo/Gitea Plugin URI header:
-              └── get_transient(eg_fu_release_{md5(plugin_file)})
+              └── get_transient(eg_forgejo_updater_release_{md5(plugin_file)})
                     ├── Cache hit  → use cached data
                     └── Cache miss → call Forgejo API (2 calls)
                           └── GET /api/v1/repos/{owner}/{repo}/releases/latest
@@ -233,22 +227,23 @@ The SVG logo is embedded inline in PHP (`get_forgejo_svg()`), with no separate a
 | `site_transient_update_plugins` | Updater | Inject update data into the native WP cycle |
 | `plugins_api` | Updater | "Version details" popup in the dashboard (left to WordPress for directory plugins) |
 | `plugin_row_meta` | Updater | Forgejo icon and repo link in the plugin list |
-| `http_request_args` | Updater | Add Authorization token for private repo downloads |
+| `http_request_args` | Updater | Add the instance token to package downloads chosen by the updater |
 | `upgrader_source_selection` | Updater | Fix the ZIP folder name from zipball |
 | `upgrader_process_complete` | Updater | Cache flush after a completed update |
 | `admin_menu` | Admin | Register submenu under Plugins |
-| `admin_post_eg_fu_preview` | Admin | Verify repo URL and compatibility checklist |
-| `admin_post_eg_fu_install` | Admin | Install plugin from Forgejo zip |
-| `admin_post_eg_fu_delete` | Admin | Remove plugin from the list |
-| `admin_post_eg_fu_check` | Admin | Force an immediate update check |
-| `admin_post_eg_fu_channel` | Admin | Per-plugin channel: automatic or forced to Forgejo |
+| `admin_post_eg_forgejo_updater_preview` | Admin | Verify repo URL and compatibility checklist |
+| `admin_post_eg_forgejo_updater_install` | Admin | Install plugin from Forgejo zip |
+| `admin_post_eg_forgejo_updater_delete` | Admin | Remove plugin from the list |
+| `admin_post_eg_forgejo_updater_check` | Admin | Force an immediate update check |
+| `admin_post_eg_forgejo_updater_channel` | Admin | Per-plugin channel: automatic or forced to Forgejo |
 | `admin_notices` | Admin | Feedback notices |
+| `current_screen` | Admin | Footer of the plugin page (`admin_footer_text`, `update_footer`) |
 
 ---
 
 ## Redis Object Cache compatibility
 
-Transients are saved through native WordPress `set_transient()` / `get_transient()` / `delete_transient()` functions. With Redis Object Cache active they are automatically stored in Redis without extra configuration. No direct SQL queries or database bypass accesses are used, eliminating the incompatibility issue that affected Git Updater.
+Transients are saved through native WordPress `set_transient()` / `get_transient()` / `delete_transient()` functions. With Redis Object Cache active they are automatically stored in Redis without extra configuration. No direct SQL queries are used.
 
 ---
 

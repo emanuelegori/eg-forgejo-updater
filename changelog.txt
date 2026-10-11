@@ -1,0 +1,85 @@
+== Changelog ==
+
+Changelog of the versions before 3.0.0. The current line is in readme.txt.
+
+= 2.13.0 - 2026-10-11 =
+* Updates now come from the latest release on Forgejo: version from the release tag, package from the first ZIP attached to it (or the tag archive), details from the `readme.txt` of that tag. Commits pushed to the branch after a release no longer reach the sites until the next release.
+* Repositories without releases keep updating from the primary branch; the Status column marks them with "No release: updates from branch".
+* "Install plugin from Forgejo" installs the latest release too, and shows in the checklist whether the package is a release or the branch. The plugin folder is named after the repository even when the ZIP contains a different folder name.
+
+= 2.12.0 - 2026-09-26 =
+* Plugins listed in the WordPress.org directory are now handed back to WordPress: the "View details" popup and the updates come from WordPress.org, with screenshots, banners and the official "Tested up to" value. Detection is automatic and uses the update check WordPress already runs, so plugins outside the directory cost no extra request.
+* Protection against slug collisions: WordPress.org matches plugins by slug only, so the updater steps aside only when the Contributors in the installed `readme.txt` match the plugin's contributors on WordPress.org. On a mismatch, or if WordPress.org cannot be reached, the plugin stays on Forgejo as before.
+* New per-plugin switch in the admin table, "Use Forgejo" / "Automatic", to keep updating a directory plugin from Forgejo (e.g. to test a version not yet released on WordPress.org).
+* Fix: when the Forgejo version matched the installed one, the updater also removed any update offered by WordPress.org for the same plugin. A plugin managed from Forgejo now never receives a WordPress.org offer, even when Forgejo cannot be reached.
+* Admin table: the Source column now shows where updates come from, `Forgejo` or `WordPress.org` (how the plugin was registered moves to the tooltip); for directory plugins the Repository column links to the WordPress.org page; the channel button always sits on its own line.
+* The Status column is never empty: "Up to date", the Update button, the WordPress.org version when a directory plugin is forced to Forgejo, or a warning (taken slug, failed check, HTTP errors).
+
+= 2.11.0 - 2026-09-16 =
+* Full internationalization: every user-facing string in the admin page, the install wizard and the admin notices now goes through the WordPress translation functions, with English as the source language.
+* Added `Text Domain` and `Domain Path` headers plus a `/languages` folder with the `.pot` template and the Italian translation (`it_IT`). WordPress loads them just in time, so no `load_plugin_textdomain()` call is needed.
+* Interpolated strings such as "Unexpected error (HTTP {$code})" rewritten as `sprintf()` calls with placeholders: as literals they could never have been translated.
+* The two pre-existing `__()` calls had Italian msgids (`Impostazioni`, `Documentazione`): they are now `Settings` and `Documentation`. Any external translation keyed on the old msgids must be remapped.
+* Debug messages sent to the error log are now in English and deliberately left out of gettext: they are diagnostics, not interface text.
+* The Italian translation reproduces the previous wording exactly, so the admin page in Italian looks identical to 2.10.0.
+
+= 2.10.0 - 2026-06-07 =
+* Added: automatic retry (up to 3 attempts, 250/500 ms backoff) on HTTP 5xx responses from Forgejo. 4xx responses (404, 401, 403) are not retried.
+* Changed: the Status column now tells error types apart: "HTTP 404 — wrong file/branch", "HTTP 401/403 — token rejected", "HTTP 5xx — server busy" (after the retries), "Network error".
+
+= 2.9.6 - 2026-06-07 =
+* Changed: column "Azioni" renamed to "Stato" in the admin plugin list
+* Added: warning icon in the "Stato" column when the Forgejo repo is unreachable (repo not found or API error)
+
+= 2.9.5 - 2026-06-02 =
+* Added: `.distignore` support — files listed in `.distignore` in the plugin root are removed from the package before WordPress completes the install or update. Supports glob patterns and comments. Solves the README.it-IT.md / Plugin Check conflict.
+* Fixed: `error_log()` calls now wrapped in `WP_DEBUG` check via private `log_debug()` helper
+* Fixed: `phpcs:ignore` on nonce-verified display-only GET params (PRG notice pattern)
+* Fixed: `phpcs:ignore` on `$_POST['repo_url']` already sanitized with `esc_url_raw()` and protected by `check_admin_referer()`
+* Fixed: `sanitize_text_field()` added to `$_GET['eg_fu_installed']` before output
+* Fixed: `phpcs:ignore` on hardcoded HTML `$ok`/`$warn` status indicators
+* Fixed: added `rel="noopener noreferrer"` to the Documentation action link
+
+= 2.7.0 - 2026-05-25 =
+* Changed: readme.txt and README.md updated with documentation for the new install feature
+
+= 2.6.9 - 2026-05-25 =
+* Fixed: HTTP 401 on /api/v1/version is now recognized as a valid Forgejo instance with a wrong token
+
+= 2.6.6 - 2026-05-25 =
+* Added: Forgejo/Gitea instance verification via /api/v1/version in the checklist
+
+= 2.6.5 - 2026-05-25 =
+* Added: separate "Repository reachable" step with clear messages for non-technical users
+
+= 2.6.3 - 2026-05-24 =
+* Fixed: checklist invisible due to a case conflict in the transient key
+
+= 2.6.1 - 2026-05-24 =
+* Added: step-by-step verification checklist in the install form
+
+= 2.6.0 - 2026-05-24 =
+* Changed: new install-plugin-from-Forgejo-URL feature with preview and confirmation
+* Added: two-step flow with compatibility checklist
+* Added: installation via native WordPress Plugin_Upgrader
+
+= 2.5.0 =
+* Details popup shows all sections of the readme.txt
+
+= 2.4.0 =
+* readme.txt Markdown format support
+
+= 2.3.0 =
+* "View details" popup with description, changelog and FAQ from readme.txt
+
+= 2.2.0 =
+* Removed the /releases/latest call: one single API call per plugin
+
+= 2.1.0 =
+* Remote version read from the source file on the branch — no releases or tags needed
+
+= 2.0.0 =
+* Auto-discovery: detects plugins with the Forgejo Plugin URI or Gitea Plugin URI header
+
+= 1.0.0 =
+* First version

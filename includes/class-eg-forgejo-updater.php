@@ -5,7 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EG_Forgejo_Updater {
 
-    private EG_Forgejo_API $api;
+    private EG_Forgejo_Updater_API $api;
     private array $plugins;
     private array $request_cache = [];
 
@@ -15,15 +15,16 @@ class EG_Forgejo_Updater {
      */
     private ?array $wporg_listed = null;
 
-    const TRANSIENT_PREFIX   = 'eg_fu_release_';
-    const WPORG_PREFIX       = 'eg_fu_wporg_';
+    const TRANSIENT_PREFIX   = 'eg_forgejo_updater_release_';
+    const WPORG_PREFIX       = 'eg_forgejo_updater_wporg_';
     const CHANNELS_OPTION    = 'eg_forgejo_updater_channels';
     const CACHE_TTL          = 43200; // 12 ore
     const CACHE_ERROR_TTL    = 300;   // 5 minuti — negative caching su errore API
     const WPORG_TTL          = WEEK_IN_SECONDS;
 
     public function __construct() {
-        $this->api     = new EG_Forgejo_API();
+        $this->api     = new EG_Forgejo_Updater_API();
+        $this->maybe_upgrade();
         $this->plugins = $this->load_plugins();
 
         add_filter( 'site_transient_update_plugins',  [ $this, 'inject_updates' ] );
@@ -101,10 +102,9 @@ class EG_Forgejo_Updater {
     }
 
     /**
-     * Parsa un URI di repo Forgejo/Gitea.
-     * Formati supportati:
-     *   - https://git.esempio.com/owner/repo
-     *   - owner/repo (usa FORGEJO_BASE_URL come base)
+     * Parsa un URI di repo Forgejo/Gitea nella forma https://git.esempio.com/owner/repo.
+     * Il formato breve owner/repo non è più accettato dalla 3.0.0: l'istanza
+     * va sempre scritta nell'header.
      */
     private function parse_repo_uri( string $uri ): ?array {
         $uri = trim( $uri, '/' );
@@ -118,31 +118,14 @@ class EG_Forgejo_Updater {
             ];
         }
 
-        // Formato breve: owner/repo (richiede FORGEJO_BASE_URL)
-        if ( preg_match( '#^([a-zA-Z0-9._-]+)/([a-zA-Z0-9._-]+)$#', $uri, $m ) ) {
-            $base = defined( 'FORGEJO_BASE_URL' ) ? rtrim( FORGEJO_BASE_URL, '/' ) : '';
-            if ( empty( $base ) ) {
-                return null;
-            }
-            return [
-                'base_url' => $base,
-                'owner'    => $m[1],
-                'repo'     => $m[2],
-            ];
-        }
-
         return null;
     }
 
     /**
      * Restituisce il base_url per un plugin configurato.
-     * Priorita: base_url esplicito nella config > costante FORGEJO_BASE_URL.
      */
     private function get_plugin_base_url( array $config ): string {
-        if ( ! empty( $config['base_url'] ) ) {
-            return $config['base_url'];
-        }
-        return defined( 'FORGEJO_BASE_URL' ) ? rtrim( FORGEJO_BASE_URL, '/' ) : '';
+        return (string) ( $config['base_url'] ?? '' );
     }
 
     /**
@@ -287,64 +270,63 @@ class EG_Forgejo_Updater {
     }
 
     /**
-     * Aggiunge il token di autenticazione alle richieste verso istanze Forgejo conosciute.
-     * Confronta host + scheme + port per evitare prefix-match su domini contigui.
+     * Pacchetti autorizzati per la richiesta corrente oltre a quelli in cache:
+     * lo zip scelto dal form "Installa plugin da Forgejo".
+     */
+    private static array $extra_packages = [];
+
+    public static function allow_package( string $url ): void {
+        self::$extra_packages[] = $url;
+    }
+
+    /**
+     * Allega il token ai download dei pacchetti scelti dall'updater.
+     *
+     * Il filtro http_request_args vale per tutte le richieste di WordPress: il
+     * token parte solo se l'URL è il pacchetto di un plugin gestito (o quello in
+     * installazione) e solo se la mappa ha un token per la sua istanza. Le
+     * richieste degli altri plugin verso la stessa istanza restano anonime; le
+     * chiamate API dell'updater il token se lo mettono da sole.
+     *
+     * Con il token i redirect si spengono: WordPress rimanderebbe l'header
+     * Authorization anche a un host diverso.
      */
     public function add_auth_header( array $args, string $url ): array {
-        if ( ! $this->api->has_token() ) {
+        if ( ! empty( $args['headers']['Authorization'] ) ) {
             return $args;
         }
 
-        $req = wp_parse_url( $url );
-        if ( empty( $req['host'] ) || ( $req['scheme'] ?? '' ) !== 'https' ) {
+        $token = EG_Forgejo_Updater_API::token_for( $url );
+        if ( null === $token || ! $this->is_package_url( $url ) ) {
             return $args;
         }
 
-        $known_bases = $this->get_known_base_urls();
-
-        foreach ( $known_bases as $base ) {
-            if ( empty( $base ) ) {
-                continue;
-            }
-            $parsed_base = wp_parse_url( $base );
-            if ( empty( $parsed_base['host'] ) ) {
-                continue;
-            }
-            if (
-                strcasecmp( $req['host'], $parsed_base['host'] ) === 0 &&
-                ( $req['scheme'] ?? 'https' ) === ( $parsed_base['scheme'] ?? 'https' ) &&
-                ( $req['port'] ?? null ) === ( $parsed_base['port'] ?? null )
-            ) {
-                if ( ! isset( $args['headers'] ) ) {
-                    $args['headers'] = [];
-                }
-                if ( empty( $args['headers']['Authorization'] ) ) {
-                    $args['headers']['Authorization'] = 'token ' . $this->api->get_token();
-                }
-                break;
-            }
+        if ( ! isset( $args['headers'] ) || ! is_array( $args['headers'] ) ) {
+            $args['headers'] = [];
         }
+        $args['headers']['Authorization'] = 'token ' . $token;
+        $args['redirection']              = 0;
 
         return $args;
     }
 
     /**
-     * Raccoglie tutti i base URL Forgejo conosciuti (dalla costante e dai plugin registrati).
+     * L'URL è il pacchetto di un plugin gestito? Legge solo la cache: dentro un
+     * filtro HTTP non si fanno altre richieste.
      */
-    private function get_known_base_urls(): array {
-        $urls = [];
-
-        if ( defined( 'FORGEJO_BASE_URL' ) && ! empty( FORGEJO_BASE_URL ) ) {
-            $urls[] = rtrim( FORGEJO_BASE_URL, '/' );
+    private function is_package_url( string $url ): bool {
+        if ( in_array( $url, self::$extra_packages, true ) ) {
+            return true;
         }
 
-        foreach ( $this->plugins as $config ) {
-            if ( ! empty( $config['base_url'] ) ) {
-                $urls[] = $config['base_url'];
+        foreach ( array_keys( $this->plugins ) as $plugin_file ) {
+            $release = $this->request_cache[ $plugin_file ] ?? get_transient( self::TRANSIENT_PREFIX . md5( $plugin_file ) );
+            if ( is_array( $release ) && ( $release['download_url'] ?? '' ) === $url ) {
+                return true;
             }
         }
 
-        return array_unique( $urls );
+        return false;
     }
 
     /**
@@ -411,6 +393,28 @@ class EG_Forgejo_Updater {
         $wp_filesystem->delete( $distignore_path );
 
         return $source;
+    }
+
+    /**
+     * Al cambio di versione cancella i transient con i nomi usati fino alla 2.x
+     * (prefisso eg_fu_). Scadrebbero da soli, ma quelli di WordPress.org durano
+     * una settimana.
+     */
+    private function maybe_upgrade(): void {
+        if ( get_option( 'eg_forgejo_updater_version' ) === EG_FORGEJO_UPDATER_VERSION ) {
+            return;
+        }
+
+        if ( ! function_exists( 'get_plugins' ) ) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+
+        foreach ( array_keys( get_plugins() ) as $plugin_file ) {
+            delete_transient( 'eg_fu_release_' . md5( $plugin_file ) );
+            delete_transient( 'eg_fu_wporg_' . md5( $plugin_file ) );
+        }
+
+        update_option( 'eg_forgejo_updater_version', EG_FORGEJO_UPDATER_VERSION, false );
     }
 
     /**

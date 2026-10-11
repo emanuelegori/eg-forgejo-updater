@@ -3,16 +3,17 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-class EG_Forgejo_Admin {
+class EG_Forgejo_Updater_Admin {
 
     public function __construct() {
         add_action( 'admin_menu',                 [ $this, 'add_menu' ] );
-        add_action( 'admin_post_eg_fu_preview',   [ $this, 'handle_preview' ] );
-        add_action( 'admin_post_eg_fu_install',   [ $this, 'handle_install' ] );
-        add_action( 'admin_post_eg_fu_delete',    [ $this, 'handle_delete' ] );
-        add_action( 'admin_post_eg_fu_check',     [ $this, 'handle_check' ] );
-        add_action( 'admin_post_eg_fu_channel',   [ $this, 'handle_channel' ] );
+        add_action( 'admin_post_eg_forgejo_updater_preview',   [ $this, 'handle_preview' ] );
+        add_action( 'admin_post_eg_forgejo_updater_install',   [ $this, 'handle_install' ] );
+        add_action( 'admin_post_eg_forgejo_updater_delete',    [ $this, 'handle_delete' ] );
+        add_action( 'admin_post_eg_forgejo_updater_check',     [ $this, 'handle_check' ] );
+        add_action( 'admin_post_eg_forgejo_updater_channel',   [ $this, 'handle_channel' ] );
         add_action( 'admin_notices',              [ $this, 'admin_notices' ] );
+        add_action( 'current_screen',             [ $this, 'footer_hooks' ] );
     }
 
     public function add_menu(): void {
@@ -30,27 +31,22 @@ class EG_Forgejo_Admin {
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
         }
 
-        $api      = new EG_Forgejo_API();
-        $has_token = $api->has_token();
-        $has_base  = defined( 'FORGEJO_BASE_URL' ) && ! empty( FORGEJO_BASE_URL );
-        $base_url  = $has_base ? rtrim( FORGEJO_BASE_URL, '/' ) : '';
-
         $updater = $GLOBALS['eg_forgejo_updater'] ?? null;
         $plugins = $updater ? $updater->get_managed_plugins() : get_option( 'eg_forgejo_updater_plugins', [] );
         $all_wp  = get_plugins();
 
         // Controlla se c'è un'anteprima in attesa di conferma o un checklist da mostrare.
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only, valori passati a sanitize_key() e usati solo come chiavi transient
-        $preview_key  = sanitize_key( $_GET['eg_fu_preview'] ?? '' );
-        $preview_data = $preview_key ? get_transient( 'eg_fu_preview_' . $preview_key ) : null;
+        $preview_key  = sanitize_key( $_GET['eg_forgejo_updater_preview'] ?? '' );
+        $preview_data = $preview_key ? get_transient( 'eg_forgejo_updater_preview_' . $preview_key ) : null;
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only, valori passati a sanitize_key() e usati solo come chiavi transient
-        $check_key    = sanitize_key( $_GET['eg_fu_checks'] ?? '' );
-        $check_data   = $check_key ? get_transient( 'eg_fu_checks_' . $check_key ) : null;
+        $check_key    = sanitize_key( $_GET['eg_forgejo_updater_checks'] ?? '' );
+        $check_data   = $check_key ? get_transient( 'eg_forgejo_updater_checks_' . $check_key ) : null;
         ?>
         <div class="wrap">
             <h1>EG Forgejo Updater</h1>
 
-            <?php $this->render_config_status( $base_url, $has_base, $has_token ); ?>
+            <?php $this->render_config_status( $plugins ); ?>
 
             <h2 style="margin-top:24px"><?php esc_html_e( 'Managed plugins', 'eg-forgejo-updater' ); ?></h2>
 
@@ -82,7 +78,7 @@ class EG_Forgejo_Admin {
                         $remote_ver = $valid_cached ? $valid_cached['version'] : '—';
                     }
                     $has_update    = '—' !== $remote_ver && version_compare( $remote_ver, $installed_ver, '>' );
-                    $plugin_base   = ! empty( $config['base_url'] ) ? $config['base_url'] : $base_url;
+                    $plugin_base   = (string) ( $config['base_url'] ?? '' );
                     $repo_url      = $plugin_base . '/' . $config['owner'] . '/' . $config['repo'];
                     $is_auto       = ( $config['source'] ?? '' ) === 'auto';
                     $update_url    = wp_nonce_url(
@@ -125,8 +121,8 @@ class EG_Forgejo_Admin {
                             $force_forgejo = 'forgejo' !== $channel;
                             ?>
                         <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:4px">
-                            <?php wp_nonce_field( 'eg_fu_channel_' . $plugin_file ); ?>
-                            <input type="hidden" name="action" value="eg_fu_channel">
+                            <?php wp_nonce_field( 'eg_forgejo_updater_channel_' . $plugin_file ); ?>
+                            <input type="hidden" name="action" value="eg_forgejo_updater_channel">
                             <input type="hidden" name="plugin_file" value="<?php echo esc_attr( $plugin_file ); ?>">
                             <input type="hidden" name="channel" value="<?php echo $force_forgejo ? 'forgejo' : 'auto'; ?>">
                             <?php if ( $force_forgejo ): ?>
@@ -184,8 +180,8 @@ class EG_Forgejo_Admin {
                             $confirm_message = sprintf( __( 'Remove %s from the list?', 'eg-forgejo-updater' ), $config['name'] ?? $plugin_file );
                             ?>
                         <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline">
-                            <?php wp_nonce_field( 'eg_fu_delete_' . $plugin_file ); ?>
-                            <input type="hidden" name="action" value="eg_fu_delete">
+                            <?php wp_nonce_field( 'eg_forgejo_updater_delete_' . $plugin_file ); ?>
+                            <input type="hidden" name="action" value="eg_forgejo_updater_delete">
                             <input type="hidden" name="plugin_file" value="<?php echo esc_attr( $plugin_file ); ?>">
                             <button type="submit" class="button button-small"
                                 onclick="return confirm('<?php echo esc_js( $confirm_message ); ?>')">
@@ -213,8 +209,8 @@ class EG_Forgejo_Admin {
 
             <!-- Pulsante controlla aggiornamenti -->
             <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:16px">
-                <?php wp_nonce_field( 'eg_fu_check' ); ?>
-                <input type="hidden" name="action" value="eg_fu_check">
+                <?php wp_nonce_field( 'eg_forgejo_updater_check' ); ?>
+                <input type="hidden" name="action" value="eg_forgejo_updater_check">
                 <button type="submit" class="button button-secondary">
                     &#8635; <?php esc_html_e( 'Check for updates now', 'eg-forgejo-updater' ); ?>
                 </button>
@@ -227,7 +223,7 @@ class EG_Forgejo_Admin {
                 echo wp_kses(
                     sprintf(
                         /* translators: %s: name of the "Forgejo Plugin URI" plugin header, wrapped in a code tag. */
-                        __( 'Paste the URL of a public Forgejo repository. The plugin must carry the %s header to support automatic updates.', 'eg-forgejo-updater' ),
+                        __( 'Paste the URL of a Forgejo repository; a private one needs a token for its instance. The plugin must carry the %s header to support automatic updates.', 'eg-forgejo-updater' ),
                         '<code>Forgejo Plugin URI</code>'
                     ),
                     [ 'code' => [] ]
@@ -235,13 +231,13 @@ class EG_Forgejo_Admin {
                 ?>
             </p>
             <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-                <?php wp_nonce_field( 'eg_fu_preview' ); ?>
-                <input type="hidden" name="action" value="eg_fu_preview">
+                <?php wp_nonce_field( 'eg_forgejo_updater_preview' ); ?>
+                <input type="hidden" name="action" value="eg_forgejo_updater_preview">
                 <table class="form-table" style="max-width:600px">
                     <tr>
-                        <th scope="row"><label for="eg_fu_repo_url"><?php esc_html_e( 'Repository URL', 'eg-forgejo-updater' ); ?></label></th>
+                        <th scope="row"><label for="eg_forgejo_updater_repo_url"><?php esc_html_e( 'Repository URL', 'eg-forgejo-updater' ); ?></label></th>
                         <td>
-                            <input type="url" name="repo_url" id="eg_fu_repo_url" class="regular-text"
+                            <input type="url" name="repo_url" id="eg_forgejo_updater_repo_url" class="regular-text"
                                 placeholder="https://git.example.com/owner/plugin-name"
                                 value="<?php echo esc_attr( $check_data['repo_url'] ?? '' ); ?>"
                                 style="width:100%">
@@ -293,8 +289,8 @@ class EG_Forgejo_Admin {
                     <tr><th style="text-align:left;padding:6px 12px 6px 0;color:#6b7280"><?php esc_html_e( 'Repository', 'eg-forgejo-updater' ); ?></th><td style="padding:6px 0"><a href="<?php echo esc_url( $preview_data['repo_url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $preview_data['repo_url'] ); ?></a></td></tr>
                 </table>
                 <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:12px">
-                    <?php wp_nonce_field( 'eg_fu_install_' . $preview_key ); ?>
-                    <input type="hidden" name="action" value="eg_fu_install">
+                    <?php wp_nonce_field( 'eg_forgejo_updater_install_' . $preview_key ); ?>
+                    <input type="hidden" name="action" value="eg_forgejo_updater_install">
                     <input type="hidden" name="preview_key" value="<?php echo esc_attr( $preview_key ); ?>">
                     <button type="submit" class="button button-primary"><?php esc_html_e( 'Install plugin', 'eg-forgejo-updater' ); ?></button>
                     <a href="<?php echo esc_url( admin_url( 'plugins.php?page=eg-forgejo-updater' ) ); ?>" class="button button-secondary" style="margin-left:8px"><?php esc_html_e( 'Cancel', 'eg-forgejo-updater' ); ?></a>
@@ -314,7 +310,7 @@ class EG_Forgejo_Admin {
             wp_die( esc_html__( 'Unauthorized access.', 'eg-forgejo-updater' ) );
         }
 
-        check_admin_referer( 'eg_fu_preview' );
+        check_admin_referer( 'eg_forgejo_updater_preview' );
 
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- esc_url_raw() è la funzione canonica WP per sanitizzare URL; nonce verificato alla riga precedente
         $repo_url = esc_url_raw( trim( wp_unslash( $_POST['repo_url'] ?? '' ) ) );
@@ -355,7 +351,7 @@ class EG_Forgejo_Admin {
         $is_forgejo = false;
         if ( $parsed ) {
             $version_url      = "{$base_url}/api/v1/version";
-            $version_response = wp_remote_get( $version_url, [ 'timeout' => 10 ] );
+            $version_response = wp_remote_get( $version_url, EG_Forgejo_Updater_API::request_args( $version_url ) );
             $version_code     = is_wp_error( $version_response ) ? 0 : wp_remote_retrieve_response_code( $version_response );
             $version_body     = ( $version_code === 200 ) ? json_decode( wp_remote_retrieve_body( $version_response ), true ) : null;
 
@@ -403,7 +399,7 @@ class EG_Forgejo_Admin {
         $repo_exists = false;
         if ( $parsed && $is_forgejo ) {
             $repo_api_url = "{$base_url}/api/v1/repos/{$owner}/{$repo}";
-            $repo_response = wp_remote_get( $repo_api_url, [ 'timeout' => 10 ] );
+            $repo_response = wp_remote_get( $repo_api_url, EG_Forgejo_Updater_API::request_args( $repo_api_url ) );
             $repo_code     = is_wp_error( $repo_response ) ? 0 : wp_remote_retrieve_response_code( $repo_response );
 
             if ( is_wp_error( $repo_response ) ) {
@@ -457,7 +453,7 @@ class EG_Forgejo_Admin {
         $content = null;
         if ( $repo_exists ) {
             $file_url  = "{$base_url}/api/v1/repos/{$owner}/{$repo}/raw/{$repo}.php?ref=main";
-            $response  = wp_remote_get( $file_url, [ 'timeout' => 10 ] );
+            $response  = wp_remote_get( $file_url, EG_Forgejo_Updater_API::request_args( $file_url, 'text/plain' ) );
             $http_code = is_wp_error( $response ) ? 0 : wp_remote_retrieve_response_code( $response );
 
             if ( ! is_wp_error( $response ) && $http_code === 200 ) {
@@ -571,7 +567,7 @@ class EG_Forgejo_Admin {
         $package = null;
         if ( $all_ok && $content ) {
             $branch      = $this->sanitize_branch( $headers['primary_branch'] ?? '' );
-            $api         = new EG_Forgejo_API();
+            $api         = new EG_Forgejo_Updater_API();
             $release     = $api->get_latest_release( $base_url, $owner, $repo );
             $label_pkg   = __( 'Package', 'eg-forgejo-updater' );
 
@@ -613,7 +609,7 @@ class EG_Forgejo_Admin {
 
         // Salva checklist nel transient per mostrarla nella pagina
         $check_key = strtolower( wp_generate_password( 12, false ) );
-        set_transient( 'eg_fu_checks_' . $check_key, [
+        set_transient( 'eg_forgejo_updater_checks_' . $check_key, [
             'steps'    => $steps,
             'all_ok'   => $all_ok,
             'repo_url' => $repo_url,
@@ -622,7 +618,7 @@ class EG_Forgejo_Admin {
         // Se tutto ok → salva anche dati anteprima
         if ( $all_ok && $content && $package ) {
             $preview_key = strtolower( wp_generate_password( 12, false ) );
-            set_transient( 'eg_fu_preview_' . $preview_key, [
+            set_transient( 'eg_forgejo_updater_preview_' . $preview_key, [
                 'plugin_name'  => $headers['plugin_name'],
                 'version'      => $package['version'],
                 'author'       => $headers['author'] ?? '',
@@ -636,13 +632,13 @@ class EG_Forgejo_Admin {
             ], 10 * MINUTE_IN_SECONDS );
 
             wp_safe_redirect( add_query_arg( [
-                'eg_fu_preview' => $preview_key,
-                'eg_fu_checks'  => $check_key,
+                'eg_forgejo_updater_preview' => $preview_key,
+                'eg_forgejo_updater_checks'  => $check_key,
             ], $redirect ) );
             exit;
         }
 
-        wp_safe_redirect( add_query_arg( 'eg_fu_checks', $check_key, $redirect ) );
+        wp_safe_redirect( add_query_arg( 'eg_forgejo_updater_checks', $check_key, $redirect ) );
         exit;
     }
 
@@ -655,17 +651,17 @@ class EG_Forgejo_Admin {
         }
 
         $preview_key = sanitize_key( $_POST['preview_key'] ?? '' );
-        check_admin_referer( 'eg_fu_install_' . $preview_key );
+        check_admin_referer( 'eg_forgejo_updater_install_' . $preview_key );
 
         $redirect = admin_url( 'plugins.php?page=eg-forgejo-updater' );
-        $data     = get_transient( 'eg_fu_preview_' . $preview_key );
+        $data     = get_transient( 'eg_forgejo_updater_preview_' . $preview_key );
 
         if ( ! $data ) {
-            wp_safe_redirect( add_query_arg( 'eg_fu_error', 'expired', $redirect ) );
+            wp_safe_redirect( add_query_arg( 'eg_forgejo_updater_error', 'expired', $redirect ) );
             exit;
         }
 
-        delete_transient( 'eg_fu_preview_' . $preview_key );
+        delete_transient( 'eg_forgejo_updater_preview_' . $preview_key );
 
         // Installa tramite Plugin_Upgrader di WordPress
         require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
@@ -686,6 +682,7 @@ class EG_Forgejo_Admin {
             return $source;
         };
         add_filter( 'upgrader_source_selection', $rename, 20, 2 );
+        EG_Forgejo_Updater::allow_package( $data['download_url'] );
 
         $skin     = new WP_Ajax_Upgrader_Skin();
         $upgrader = new Plugin_Upgrader( $skin );
@@ -694,11 +691,11 @@ class EG_Forgejo_Admin {
         remove_filter( 'upgrader_source_selection', $rename, 20 );
 
         if ( is_wp_error( $result ) || $result === false ) {
-            wp_safe_redirect( add_query_arg( 'eg_fu_error', 'install', $redirect ) );
+            wp_safe_redirect( add_query_arg( 'eg_forgejo_updater_error', 'install', $redirect ) );
             exit;
         }
 
-        wp_safe_redirect( add_query_arg( 'eg_fu_installed', urlencode( $data['plugin_name'] ), $redirect ) );
+        wp_safe_redirect( add_query_arg( 'eg_forgejo_updater_installed', urlencode( $data['plugin_name'] ), $redirect ) );
         exit;
     }
 
@@ -708,7 +705,7 @@ class EG_Forgejo_Admin {
         }
 
         $plugin_file = sanitize_text_field( wp_unslash( $_POST['plugin_file'] ?? '' ) );
-        check_admin_referer( 'eg_fu_delete_' . $plugin_file );
+        check_admin_referer( 'eg_forgejo_updater_delete_' . $plugin_file );
 
         $plugins = get_option( 'eg_forgejo_updater_plugins', [] );
 
@@ -722,7 +719,7 @@ class EG_Forgejo_Admin {
         delete_transient( EG_Forgejo_Updater::TRANSIENT_PREFIX . md5( $plugin_file ) );
 
         wp_safe_redirect( add_query_arg(
-            'eg_fu_deleted', '1',
+            'eg_forgejo_updater_deleted', '1',
             admin_url( 'plugins.php?page=eg-forgejo-updater' )
         ) );
         exit;
@@ -733,11 +730,11 @@ class EG_Forgejo_Admin {
             wp_die( esc_html__( 'Unauthorized access.', 'eg-forgejo-updater' ) );
         }
 
-        check_admin_referer( 'eg_fu_check' );
+        check_admin_referer( 'eg_forgejo_updater_check' );
         EG_Forgejo_Updater::force_check();
 
         wp_safe_redirect( add_query_arg(
-            'eg_fu_checked', '1',
+            'eg_forgejo_updater_checked', '1',
             admin_url( 'plugins.php?page=eg-forgejo-updater' )
         ) );
         exit;
@@ -749,7 +746,7 @@ class EG_Forgejo_Admin {
         }
 
         $plugin_file = sanitize_text_field( wp_unslash( $_POST['plugin_file'] ?? '' ) );
-        check_admin_referer( 'eg_fu_channel_' . $plugin_file );
+        check_admin_referer( 'eg_forgejo_updater_channel_' . $plugin_file );
 
         $updater = $GLOBALS['eg_forgejo_updater'] ?? null;
         $managed = $updater ? $updater->get_managed_plugins() : [];
@@ -770,7 +767,7 @@ class EG_Forgejo_Admin {
         }
 
         wp_safe_redirect( add_query_arg(
-            'eg_fu_channel', '1',
+            'eg_forgejo_updater_channel', '1',
             admin_url( 'plugins.php?page=eg-forgejo-updater' )
         ) );
         exit;
@@ -783,9 +780,9 @@ class EG_Forgejo_Admin {
         }
 
         $notices = [
-            'eg_fu_deleted'   => [ 'success', __( 'Plugin removed from the list.', 'eg-forgejo-updater' ) ],
-            'eg_fu_checked'   => [ 'success', __( 'Cache cleared. Updates checked again.', 'eg-forgejo-updater' ) ],
-            'eg_fu_channel'   => [ 'success', __( 'Update channel changed.', 'eg-forgejo-updater' ) ],
+            'eg_forgejo_updater_deleted'   => [ 'success', __( 'Plugin removed from the list.', 'eg-forgejo-updater' ) ],
+            'eg_forgejo_updater_checked'   => [ 'success', __( 'Cache cleared. Updates checked again.', 'eg-forgejo-updater' ) ],
+            'eg_forgejo_updater_channel'   => [ 'success', __( 'Update channel changed.', 'eg-forgejo-updater' ) ],
         ];
 
         foreach ( $notices as $param => [ $type, $message ] ) {
@@ -800,7 +797,7 @@ class EG_Forgejo_Admin {
         }
 
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- GET param PRG notice, solo display
-        if ( isset( $_GET['eg_fu_installed'] ) ) {
+        if ( isset( $_GET['eg_forgejo_updater_installed'] ) ) {
             printf(
                 '<div class="notice notice-success is-dismissible"><p>%s</p></div>',
                 wp_kses(
@@ -808,7 +805,7 @@ class EG_Forgejo_Admin {
                         /* translators: 1: installed plugin name, 2: URL of the WordPress plugins list. */
                         __( 'Plugin <strong>%1$s</strong> installed successfully. Activate it from the <a href="%2$s">plugins list</a>.', 'eg-forgejo-updater' ),
                         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Recommended -- GET param PRG notice, già sanitizzato
-                        esc_html( sanitize_text_field( wp_unslash( $_GET['eg_fu_installed'] ) ) ),
+                        esc_html( sanitize_text_field( wp_unslash( $_GET['eg_forgejo_updater_installed'] ) ) ),
                         esc_url( admin_url( 'plugins.php' ) )
                     ),
                     [
@@ -820,7 +817,7 @@ class EG_Forgejo_Admin {
         }
 
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- GET param PRG notice, solo display
-        if ( isset( $_GET['eg_fu_error'] ) ) {
+        if ( isset( $_GET['eg_forgejo_updater_error'] ) ) {
             $errors = [
                 'url'        => __( 'Invalid URL. Paste the full URL of the Forgejo repository.', 'eg-forgejo-updater' ),
                 'download'   => sprintf(
@@ -847,7 +844,7 @@ class EG_Forgejo_Admin {
                 ),
             ];
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- GET param PRG notice, solo display
-            $code    = sanitize_key( $_GET['eg_fu_error'] );
+            $code    = sanitize_key( $_GET['eg_forgejo_updater_error'] );
             $message = $errors[ $code ] ?? __( 'Unknown error.', 'eg-forgejo-updater' );
             printf(
                 '<div class="notice notice-error is-dismissible"><p>%s</p></div>',
@@ -954,30 +951,132 @@ class EG_Forgejo_Admin {
         return 'main';
     }
 
-    private function render_config_status( string $base_url, bool $has_base, bool $has_token ): void {
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML hardcoded interno, nessun input utente
-        $ok   = '<span style="color:#008a20">&#10003;</span>';
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML hardcoded interno, nessun input utente
-        $warn = '<span style="color:#d63638">&#10007;</span>';
+    /**
+     * Riquadro delle istanze: quelle con un token in EG_FORGEJO_UPDATER_TOKENS
+     * (solo l'indirizzo, mai il token) e quelle dei plugin gestiti che non ne
+     * hanno uno, dove funzionano solo i repository pubblici.
+     */
+    private function render_config_status( array $plugins ): void {
+        $tokens  = EG_Forgejo_Updater_API::get_tokens();
+        $invalid = EG_Forgejo_Updater_API::count_invalid_tokens();
+
+        $without = [];
+        foreach ( $plugins as $config ) {
+            $origin = EG_Forgejo_Updater_API::origin( (string) ( $config['base_url'] ?? '' ) );
+            if ( '' !== $origin && ! isset( $tokens[ $origin ] ) ) {
+                $without[ $origin ] = true;
+            }
+        }
+
+        // Solo il token: FORGEJO_BASE_URL può servire ad altri plugin e resta lì.
+        $legacy = defined( 'FORGEJO_ACCESS_TOKEN' );
+        $color  = ( $invalid || $legacy ) ? '#d63638' : ( $tokens ? '#008a20' : '#dba617' );
         ?>
-        <div style="background:#fff;border:1px solid #ccd0d4;border-left:4px solid <?php echo $has_token ? '#008a20' : '#d63638'; ?>;padding:10px 14px;margin-top:16px;border-radius:2px">
-            <strong><?php esc_html_e( 'Token:', 'eg-forgejo-updater' ); ?></strong>&nbsp;
-            <?php if ( $has_token ): ?>
-                <?php echo $ok; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML hardcoded interno ?> <?php esc_html_e( 'Configured — private repositories supported', 'eg-forgejo-updater' ); ?>
-            <?php else: ?>
-                <?php echo $warn; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML hardcoded interno ?> <?php
+        <div style="background:#fff;border:1px solid #ccd0d4;border-left:4px solid <?php echo esc_attr( $color ); ?>;padding:10px 14px;margin-top:16px;border-radius:2px">
+            <strong><?php esc_html_e( 'Access tokens', 'eg-forgejo-updater' ); ?></strong>
+            <ul style="margin:6px 0 0">
+            <?php foreach ( array_keys( $tokens ) as $origin ) : ?>
+                <li><span style="color:#008a20">&#10003;</span> <code><?php echo esc_html( $origin ); ?></code> — <?php esc_html_e( 'private repositories supported', 'eg-forgejo-updater' ); ?></li>
+            <?php endforeach; ?>
+            <?php foreach ( array_keys( $without ) as $origin ) : ?>
+                <li><span style="color:#dba617">&#9888;</span> <code><?php echo esc_html( $origin ); ?></code> — <?php esc_html_e( 'no token: public repositories only', 'eg-forgejo-updater' ); ?></li>
+            <?php endforeach; ?>
+            <?php if ( ! $tokens && ! $without ) : ?>
+                <li><?php
                     echo wp_kses(
                         sprintf(
-                            /* translators: 1: FORGEJO_ACCESS_TOKEN constant name, 2: wp-config.php file name, both wrapped in code tags. */
-                            __( '%1$s not defined in %2$s — public repositories only', 'eg-forgejo-updater' ),
-                            '<code>FORGEJO_ACCESS_TOKEN</code>',
+                            /* translators: 1: EG_FORGEJO_UPDATER_TOKENS constant name, 2: wp-config.php file name, both wrapped in code tags. */
+                            __( 'No token configured. For private repositories, define %1$s in %2$s.', 'eg-forgejo-updater' ),
+                            '<code>EG_FORGEJO_UPDATER_TOKENS</code>',
                             '<code>wp-config.php</code>'
                         ),
                         [ 'code' => [] ]
                     );
-                ?>
+                ?></li>
             <?php endif; ?>
+            <?php if ( $invalid ) : ?>
+                <li><span style="color:#d63638">&#10007;</span> <?php
+                    echo wp_kses(
+                        sprintf(
+                            /* translators: 1: number of ignored entries, 2: EG_FORGEJO_UPDATER_TOKENS constant name wrapped in a code tag. */
+                            _n(
+                                '%1$d entry in %2$s ignored: the key must be an https address and the token must not be empty.',
+                                '%1$d entries in %2$s ignored: the key must be an https address and the token must not be empty.',
+                                $invalid,
+                                'eg-forgejo-updater'
+                            ),
+                            $invalid,
+                            '<code>EG_FORGEJO_UPDATER_TOKENS</code>'
+                        ),
+                        [ 'code' => [] ]
+                    );
+                ?></li>
+            <?php endif; ?>
+            <?php if ( $legacy ) : ?>
+                <li><span style="color:#d63638">&#10007;</span> <?php
+                    echo wp_kses(
+                        sprintf(
+                            /* translators: 1: FORGEJO_ACCESS_TOKEN, 2: EG_FORGEJO_UPDATER_TOKENS; both wrapped in code tags. */
+                            __( '%1$s is no longer read. Move the token into %2$s, then remove %1$s from wp-config.php.', 'eg-forgejo-updater' ),
+                            '<code>FORGEJO_ACCESS_TOKEN</code>',
+                            '<code>EG_FORGEJO_UPDATER_TOKENS</code>'
+                        ),
+                        [ 'code' => [] ]
+                    );
+                ?></li>
+            <?php endif; ?>
+            </ul>
         </div>
         <?php
+    }
+
+    /**
+     * Footer negli slot nativi di WordPress, solo sulla pagina del plugin:
+     * a sinistra autore e link del progetto, a destra versione e licenza.
+     * update_footer a priorità 20: a 10 c'è già core_update_footer.
+     */
+    public function footer_hooks( $screen ): void {
+        if ( ! isset( $screen->id ) || 'plugins_page_eg-forgejo-updater' !== $screen->id ) {
+            return;
+        }
+
+        add_filter( 'admin_footer_text', [ $this, 'footer_text' ] );
+        add_filter( 'update_footer', [ $this, 'footer_version' ], 20 );
+    }
+
+    public function footer_text( $text ): string {
+        /* translators: author's website. Translate with the localized home page, if any; otherwise leave unchanged. */
+        $author_url = __( 'https://emanuelegori.uno/en/', 'eg-forgejo-updater' );
+        /* translators: page to support the project. Translate with the localized page, if any; otherwise leave unchanged. */
+        $donate_url = __( 'https://emanuelegori.uno/en/donate/', 'eg-forgejo-updater' );
+
+        $link = static function ( string $url, string $label ): string {
+            return sprintf( '<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>', esc_url( $url ), esc_html( $label ) );
+        };
+
+        $credit = sprintf(
+            /* translators: %s: link to the developer's website. */
+            __( 'Developed with ❤️ and maintained by %s', 'eg-forgejo-updater' ),
+            $link( $author_url, 'Emanuele Gori' )
+        );
+
+        $links = [
+            $link( EG_FORGEJO_UPDATER_REPO_URL, __( 'Documentation', 'eg-forgejo-updater' ) ),
+            $link( EG_FORGEJO_UPDATER_REPO_URL, __( 'Repository', 'eg-forgejo-updater' ) ),
+            $link( $donate_url, __( 'Support the project', 'eg-forgejo-updater' ) ),
+        ];
+
+        return wp_kses(
+            $credit . ' &middot; ' . implode( ' &middot; ', $links ),
+            [ 'a' => [ 'href' => [], 'target' => [], 'rel' => [] ] ]
+        );
+    }
+
+    public function footer_version( $text ): string {
+        return sprintf(
+            /* translators: %s: plugin version number. */
+            esc_html__( 'EG Forgejo Updater v%s', 'eg-forgejo-updater' ),
+            esc_html( EG_FORGEJO_UPDATER_VERSION )
+        ) . ' &middot; ' . esc_html__( 'License GPL-2.0-or-later', 'eg-forgejo-updater' );
     }
 }
