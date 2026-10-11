@@ -2,6 +2,14 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [3.1.0] - 2026-10-11
+
+### Added
+- Colonna **Installata**: sotto la versione, la data in cui il plugin è stato installato o aggiornato l'ultima volta su questo sito (`filemtime()` del file principale), formattata con `wp_date()` e il formato data del sito; data e ora nel tooltip. Nessuna richiesta HTTP; vale anche per i plugin di WordPress.org. Senza data leggibile resta solo la versione.
+
+### Why
+- Scelta dell'utente fra due date: installazione sul sito (gratis) e pubblicazione della versione (gratis solo se installata = remota, altrimenti una richiesta in più per plugin contro il rate limit di NPM). Data dentro la colonna esistente e non in una colonna nuova: la tabella ha già 6 colonne a larghezza fissa, e un titolo "il" non si traduce.
+
 ## [3.0.0] - 2026-10-11
 
 ### Changed

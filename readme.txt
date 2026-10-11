@@ -4,7 +4,7 @@ Tags: forgejo, gitea, updater, self-hosted, updates
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 3.0.0
+Stable tag: 3.1.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Donate link: https://emanuelegori.uno/en/donate/
@@ -29,7 +29,7 @@ Plugins with a `Forgejo Plugin URI` or `Gitea Plugin URI` header in the main PHP
 
 - Several Forgejo or Gitea instances at the same time, each with its own access token
 - Public and private repositories
-- Admin page with installed and remote version, update channel and status of each plugin
+- Admin page with installed version and installation date, remote version, update channel and status of each plugin
 - "View details" popup with description and changelog from the repository's `readme.txt`
 - Plugins also listed on WordPress.org can be handed back to WordPress.org for updates
 - Cache with WordPress transients (12 hours), compatible with persistent object caches
@@ -70,6 +70,9 @@ Recommended. With releases, sites install the latest one: the version comes from
 Every 12 hours, or immediately with "Check for updates now" on the plugin page.
 
 == Changelog ==
+
+= 3.1.0 - 2026-10-11 =
+* New: the Installed column shows when the installed version was installed or last updated on this site, with the time in the tooltip.
 
 = 3.0.0 - 2026-10-11 =
 * New: access tokens are configured per instance with `EG_FORGEJO_UPDATER_TOKENS` in `wp-config.php`, so several Forgejo or Gitea instances can be used at the same time.

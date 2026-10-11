@@ -102,6 +102,10 @@ oppure:
 
 I plugin rilevati automaticamente non possono essere rimossi dalla lista (basta rimuovere l'header per escluderli); il tooltip della colonna Sorgente dice se un plugin è stato rilevato dall'header o installato dal form.
 
+### Data di installazione
+
+Sotto la versione installata, la tabella mostra quando il plugin è stato installato o aggiornato l'ultima volta su questo sito, nel formato data del sito (l'ora è nel tooltip). La data è quella di modifica del file principale del plugin, quindi non costa richieste; cambia se il file viene modificato a mano, e un plugin copiato conservando le date dei file (`rsync -a`, `git clone`) mostra la data della copia d'origine.
+
 ### Plugin presenti anche su WordPress.org
 
 Quando un plugin gestito viene pubblicato nella directory di WordPress.org, l'updater si fa da parte: la scheda "Visualizza dettagli" e gli aggiornamenti arrivano da WordPress.org. Nella tabella admin la colonna Sorgente mostra `WordPress.org` e la colonna Repository punta alla pagina del plugin su WordPress.org.

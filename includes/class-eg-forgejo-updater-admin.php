@@ -66,6 +66,9 @@ class EG_Forgejo_Updater_Admin {
                 <?php foreach ( $plugins as $plugin_file => $config ):
                     $wp_data       = $all_wp[ $plugin_file ] ?? [];
                     $installed_ver = $wp_data['Version'] ?? 'N/A';
+                    // Ultima scrittura del file principale: installazione o ultimo aggiornamento.
+                    $plugin_path   = WP_PLUGIN_DIR . '/' . $plugin_file;
+                    $installed_at  = is_readable( $plugin_path ) ? filemtime( $plugin_path ) : false;
                     $wporg         = $updater ? $updater->get_wporg_state( $plugin_file ) : [ 'state' => 'none', 'slug' => '', 'version' => '' ];
                     $is_delegated  = 'delegated' === $wporg['state'];
                     $channel       = $updater ? $updater->get_channel( $plugin_file ) : 'auto';
@@ -88,7 +91,16 @@ class EG_Forgejo_Updater_Admin {
                 ?>
                 <tr>
                     <td><strong><?php echo esc_html( $config['name'] ?? $plugin_file ); ?></strong></td>
-                    <td><?php echo esc_html( $installed_ver ); ?></td>
+                    <td>
+                        <?php echo esc_html( $installed_ver ); ?>
+                        <?php if ( $installed_at ):
+                            $date_format = get_option( 'date_format' );
+                            /* translators: %s: date and time the plugin was installed or last updated on this site. */
+                            $installed_title = sprintf( __( 'Installed or updated on this site: %s', 'eg-forgejo-updater' ), wp_date( $date_format . ' ' . get_option( 'time_format' ), $installed_at ) );
+                            ?>
+                            <br><span style="color:#6b7280;font-size:12px" title="<?php echo esc_attr( $installed_title ); ?>"><?php echo esc_html( wp_date( $date_format, $installed_at ) ); ?></span>
+                        <?php endif; ?>
+                    </td>
                     <td>
                         <?php if ( $has_update ): ?>
                             <span style="color:#d63638;font-weight:600"><?php echo esc_html( $remote_ver ); ?> &#9650;</span>

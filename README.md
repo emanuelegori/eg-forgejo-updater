@@ -104,6 +104,10 @@ or:
 
 Plugins detected automatically cannot be removed from the list (just remove the header to exclude them); the tooltip on the Source column says whether a plugin was detected from its header or installed through the form.
 
+### Installation date
+
+Under the installed version, the admin table shows when the plugin was installed or last updated on this site, in the site's date format (time in the tooltip). The date is the modification time of the plugin's main file, so it costs no request; it changes if the file is edited by hand, and a plugin copied with its original file dates (`rsync -a`, `git clone`) shows the date of the copy's source.
+
 ### Plugins also listed on WordPress.org
 
 When a managed plugin is published in the WordPress.org directory, the updater steps aside: the "View details" popup and the updates come from WordPress.org. In the admin table the Source column shows `WordPress.org` and the Repository column links to the plugin's WordPress.org page.
