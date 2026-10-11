@@ -30,22 +30,88 @@ class EG_Forgejo_API {
     }
 
     /**
-     * Recupera la versione remota di un plugin leggendo il file PHP principale
-     * dal branch primario del repo (come fa Git Updater).
+     * Recupera la versione remota di un plugin e il pacchetto da installare.
      *
      * Flusso:
-     * 1. Scarica il contenuto del file PHP principale dal repo
-     * 2. Parsa l'header Version: dal sorgente remoto
-     * 3. Restituisce versione e URL di download del branch
+     * 1. Ultima release del repo: versione dal tag, pacchetto = primo .zip allegato
+     *    (ripiego: archivio del tag), readme.txt letto dal tag. Tutti i siti
+     *    ricevono gli stessi file, anche se nel frattempo il branch è andato avanti.
+     * 2. Repo senza release (HTTP 404): versione dall'header del file principale
+     *    sul branch e zip del branch, come fino alla 2.12.0.
+     *
+     * La chiave 'source' ('release' | 'branch') dice quale dei due ha risposto.
      */
     public function get_latest_version( string $base_url, string $owner, string $repo, string $branch, string $remote_file ): ?array {
         if ( empty( $base_url ) ) {
             return null;
         }
 
-        // Legge la versione dal file sorgente sul branch (metodo Git Updater).
-        // Una sola chiamata API per plugin.
-        return $this->get_version_from_branch( $base_url, $owner, $repo, $branch, $remote_file );
+        $release = $this->get_latest_release( $base_url, $owner, $repo );
+
+        // Errore diverso da 404 (token, 5xx, rete): niente ripiego, lo stato resta in last_status_code.
+        if ( false === $release ) {
+            return null;
+        }
+
+        if ( null === $release ) {
+            $result = $this->get_version_from_branch( $base_url, $owner, $repo, $branch, $remote_file );
+
+            return $result ? array_merge( $result, [ 'source' => 'branch' ] ) : null;
+        }
+
+        $readme = $this->get_readme( $base_url, $owner, $repo, $release['tag'] );
+
+        return array_merge( $readme, [
+            'version'      => $release['version'],
+            'download_url' => $release['download_url'],
+            'details_url'  => "{$base_url}/{$owner}/{$repo}",
+            'source'       => 'release',
+        ] );
+    }
+
+    /**
+     * Ultima release pubblicata del repo (bozze e prerelease escluse da Forgejo).
+     *
+     * @return array|null|false Array con tag, version e download_url; null se il repo
+     *                          non ha release (HTTP 404); false per ogni altro errore.
+     */
+    public function get_latest_release( string $base_url, string $owner, string $repo ) {
+        $url  = "{$base_url}/api/v1/repos/{$owner}/{$repo}/releases/latest";
+        $body = $this->api_get_raw( $url, 'application/json' );
+
+        if ( ! $body ) {
+            return 404 === $this->last_status_code ? null : false;
+        }
+
+        $data = json_decode( $body, true );
+        $tag  = is_array( $data ) && is_string( $data['tag_name'] ?? null ) ? trim( $data['tag_name'] ) : '';
+
+        // Il tag nasce dall'header Version: (CI) e finisce in un URL: solo caratteri da versione.
+        if ( ! preg_match( '/^[vV]?([0-9][0-9A-Za-z.+\-]*)$/', $tag, $m ) ) {
+            $this->log_debug( "[EG Forgejo Updater] Release tag not usable as a version in {$owner}/{$repo}: '{$tag}'" );
+            return false;
+        }
+
+        // Primo .zip allegato, purché servito dalla stessa istanza (il token va solo lì).
+        $download_url = '';
+        foreach ( (array) ( $data['assets'] ?? [] ) as $asset ) {
+            $name = (string) ( $asset['name'] ?? '' );
+            $link = (string) ( $asset['browser_download_url'] ?? '' );
+            if ( '.zip' === strtolower( substr( $name, -4 ) ) && str_starts_with( $link, $base_url . '/' ) ) {
+                $download_url = $link;
+                break;
+            }
+        }
+
+        if ( '' === $download_url ) {
+            $download_url = "{$base_url}/{$owner}/{$repo}/archive/" . rawurlencode( $tag ) . '.zip';
+        }
+
+        return [
+            'tag'          => $tag,
+            'version'      => $m[1],
+            'download_url' => $download_url,
+        ];
     }
 
     /**
@@ -97,8 +163,8 @@ class EG_Forgejo_API {
      * Legge readme.txt dal repo e ne estrae sezioni e metadata.
      * Formato standard WordPress: https://developer.wordpress.org/plugins/wordpress-org/how-your-readme-txt-works/
      */
-    private function get_readme( string $base_url, string $owner, string $repo, string $branch ): array {
-        $url     = "{$base_url}/api/v1/repos/{$owner}/{$repo}/raw/readme.txt?ref={$branch}";
+    private function get_readme( string $base_url, string $owner, string $repo, string $ref ): array {
+        $url     = "{$base_url}/api/v1/repos/{$owner}/{$repo}/raw/readme.txt?ref=" . rawurlencode( $ref );
         $content = $this->api_get_raw( $url );
 
         if ( ! $content ) {
@@ -311,8 +377,8 @@ class EG_Forgejo_API {
      * tentativo, così il chiamante può distinguere 404 da 5xx via
      * `get_last_status_code()` anche quando questa funzione ritorna null.
      */
-    private function api_get_raw( string $url ): ?string {
-        $args            = $this->build_request_args( 'text/plain' );
+    private function api_get_raw( string $url, string $accept = 'text/plain' ): ?string {
+        $args            = $this->build_request_args( $accept );
         $max_attempts    = 3;
         $backoff_base_us = 250000; // 250 ms × $attempt → 250 / 500 ms tra tentativi
 

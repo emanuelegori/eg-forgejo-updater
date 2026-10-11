@@ -170,6 +170,9 @@ class EG_Forgejo_Admin {
                         <?php elseif ( '—' !== $remote_ver ): ?>
                             <span style="color:#008a20">&#10003; <?php esc_html_e( 'Up to date', 'eg-forgejo-updater' ); ?></span>
                         <?php endif; ?>
+                        <?php if ( $valid_cached && 'branch' === ( $valid_cached['source'] ?? '' ) ): ?>
+                            <br><span style="color:#6b7280" title="<?php esc_attr_e( 'No release published on Forgejo: the version and the package come from the branch.', 'eg-forgejo-updater' ); ?>"><?php esc_html_e( 'No release: updates from branch', 'eg-forgejo-updater' ); ?></span>
+                        <?php endif; ?>
                         <?php if ( 'forced' === $wporg['state'] && '' !== $wporg['version'] ): ?>
                             <br><span style="color:#6b7280" title="<?php esc_attr_e( 'Version currently published in the WordPress.org directory', 'eg-forgejo-updater' ); ?>"><?php
                                 /* translators: %s: plugin version published on WordPress.org. */
@@ -564,6 +567,50 @@ class EG_Forgejo_Admin {
             }
         }
 
+        // Step 8 — Pacchetto: ultima release se esiste, altrimenti il branch
+        $package = null;
+        if ( $all_ok && $content ) {
+            $branch      = $this->sanitize_branch( $headers['primary_branch'] ?? '' );
+            $api         = new EG_Forgejo_API();
+            $release     = $api->get_latest_release( $base_url, $owner, $repo );
+            $label_pkg   = __( 'Package', 'eg-forgejo-updater' );
+
+            if ( is_array( $release ) ) {
+                $package = [ 'version' => $release['version'], 'download_url' => $release['download_url'] ];
+                $steps[] = [
+                    'ok'     => true,
+                    'label'  => $label_pkg,
+                    'detail' => sprintf(
+                        /* translators: %s: release tag, wrapped in a code tag. */
+                        __( 'Release %s', 'eg-forgejo-updater' ),
+                        '<code>' . esc_html( $release['tag'] ) . '</code>'
+                    ),
+                ];
+            } elseif ( null === $release ) {
+                $package = [ 'version' => $headers['version'], 'download_url' => "{$base_url}/{$owner}/{$repo}/archive/{$branch}.zip" ];
+                $steps[] = [
+                    'ok'     => true,
+                    'label'  => $label_pkg,
+                    'detail' => sprintf(
+                        /* translators: %s: branch name, wrapped in a code tag. */
+                        __( 'Branch %s (no release published)', 'eg-forgejo-updater' ),
+                        '<code>' . esc_html( $branch ) . '</code>'
+                    ),
+                ];
+            } else {
+                $steps[] = [
+                    'ok'     => false,
+                    'label'  => $label_pkg,
+                    'detail' => sprintf(
+                        /* translators: %d: HTTP status code. */
+                        __( 'Unexpected error (HTTP %d). Please try again later.', 'eg-forgejo-updater' ),
+                        $api->get_last_status_code()
+                    ),
+                ];
+                $all_ok  = false;
+            }
+        }
+
         // Salva checklist nel transient per mostrarla nella pagina
         $check_key = strtolower( wp_generate_password( 12, false ) );
         set_transient( 'eg_fu_checks_' . $check_key, [
@@ -573,15 +620,14 @@ class EG_Forgejo_Admin {
         ], 10 * MINUTE_IN_SECONDS );
 
         // Se tutto ok → salva anche dati anteprima
-        if ( $all_ok && $content ) {
-            $branch = $this->sanitize_branch( $headers['primary_branch'] ?? '' );
+        if ( $all_ok && $content && $package ) {
             $preview_key = strtolower( wp_generate_password( 12, false ) );
             set_transient( 'eg_fu_preview_' . $preview_key, [
                 'plugin_name'  => $headers['plugin_name'],
-                'version'      => $headers['version'],
+                'version'      => $package['version'],
                 'author'       => $headers['author'] ?? '',
                 'repo_url'     => "{$base_url}/{$owner}/{$repo}",
-                'download_url' => "{$base_url}/{$owner}/{$repo}/archive/{$branch}.zip",
+                'download_url' => $package['download_url'],
                 'plugin_file'  => "{$repo}/{$repo}.php",
                 'owner'        => $owner,
                 'repo'         => $repo,
@@ -625,9 +671,27 @@ class EG_Forgejo_Admin {
         require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
         require_once ABSPATH . 'wp-admin/includes/class-wp-ajax-upgrader-skin.php';
 
+        // La cartella prende il nome del repo, qualunque sia quello dentro lo zip:
+        // lo zip di una release può portare il nome che il repo aveva quando è stata creata.
+        $folder = preg_match( '/^[A-Za-z0-9._-]+$/', (string) ( $data['repo'] ?? '' ) ) ? $data['repo'] : '';
+        $rename = static function ( $source, $remote_source ) use ( $folder ) {
+            global $wp_filesystem;
+            if ( '' === $folder || is_wp_error( $source ) || ! $wp_filesystem ) {
+                return $source;
+            }
+            $target = trailingslashit( $remote_source ) . $folder . '/';
+            if ( untrailingslashit( $source ) !== untrailingslashit( $target ) && $wp_filesystem->move( $source, $target ) ) {
+                return $target;
+            }
+            return $source;
+        };
+        add_filter( 'upgrader_source_selection', $rename, 20, 2 );
+
         $skin     = new WP_Ajax_Upgrader_Skin();
         $upgrader = new Plugin_Upgrader( $skin );
         $result   = $upgrader->install( $data['download_url'] );
+
+        remove_filter( 'upgrader_source_selection', $rename, 20 );
 
         if ( is_wp_error( $result ) || $result === false ) {
             wp_safe_redirect( add_query_arg( 'eg_fu_error', 'install', $redirect ) );

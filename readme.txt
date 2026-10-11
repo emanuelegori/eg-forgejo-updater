@@ -4,7 +4,7 @@ Tags: forgejo, gitea, updater, self-hosted, updates
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 2.12.0
+Stable tag: 2.13.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -90,9 +90,14 @@ Every 12 hours automatically, or immediately by clicking "Check for updates now"
 
 = Do I need to create releases or tags on Forgejo for every version? =
 
-No. The remote version is read directly from the Version: header of the PHP file on the primary branch. Just update the version and push.
+Recommended. When the repository has releases, sites install the latest one: the version comes from its tag and the package is the first ZIP attached to it, or the tag archive if none is attached. Without releases, the version is read from the Version: header of the main PHP file on the primary branch and the package is the branch archive.
 
 == Changelog ==
+
+= 2.13.0 - 2026-10-11 =
+* Updates now come from the latest release on Forgejo: version from the release tag, package from the first ZIP attached to it (or the tag archive), details from the `readme.txt` of that tag. Commits pushed to the branch after a release no longer reach the sites until the next release.
+* Repositories without releases keep updating from the primary branch; the Status column marks them with "No release: updates from branch".
+* "Install plugin from Forgejo" installs the latest release too, and shows in the checklist whether the package is a release or the branch. The plugin folder is named after the repository even when the ZIP contains a different folder name.
 
 = 2.12.0 - 2026-09-26 =
 * Plugins listed in the WordPress.org directory are now handed back to WordPress: the "View details" popup and the updates come from WordPress.org, with screenshots, banners and the official "Tested up to" value. Detection is automatic and uses the update check WordPress already runs, so plugins outside the directory cost no extra request.
@@ -174,6 +179,9 @@ No. The remote version is read directly from the Version: header of the PHP file
 
 == Upgrade Notice ==
 
+= 2.13.0 =
+Updates now install the latest Forgejo release instead of the current branch. Repositories without releases keep updating from the branch.
+
 = 2.12.0 =
 Plugins listed on WordPress.org now get their details and updates from WordPress.org again. A per-plugin switch keeps one on Forgejo if needed.
 
@@ -213,10 +221,10 @@ This is not a service hosted by the plugin author. Forgejo (https://forgejo.org/
 
 = When the service is contacted =
 
-- Every 12 hours, when WordPress runs the native update check cycle, for each managed plugin (one `GET /api/v1/repos/{owner}/{repo}/raw/{file}.php` request per plugin).
+- Every 12 hours, when WordPress runs the native update check cycle, for each managed plugin: `GET /api/v1/repos/{owner}/{repo}/releases/latest` and the `readme.txt` of that release. For a repository without releases: the main PHP file and the `readme.txt` of the primary branch.
 - When the user clicks "Check for updates now" on the plugin's admin page.
-- When the user clicks "Verify and continue" after pasting a repository URL into the "Install plugin from Forgejo" form (one `/api/v1/version` request and one `/api/v1/repos/{owner}/{repo}/contents` request).
-- When an update is applied: download of the ZIP archive from `{instance}/{owner}/{repo}/archive/{branch}.zip`.
+- When the user clicks "Verify and continue" after pasting a repository URL into the "Install plugin from Forgejo" form: `/api/v1/version`, `/api/v1/repos/{owner}/{repo}`, the main PHP file and `/api/v1/repos/{owner}/{repo}/releases/latest`.
+- When an update or installation is applied: download of the ZIP attached to the release, or of the archive `{instance}/{owner}/{repo}/archive/{tag or branch}.zip`.
 
 = WordPress.org plugin directory =
 
@@ -230,7 +238,7 @@ For a managed plugin that WordPress's own update check reports as listed in the 
 
 = Data received and stored =
 
-- Plugin version metadata from the remote PHP file headers (name, version, description, author, requires WP/PHP).
+- Plugin version metadata from the latest release (tag, attached files) or from the remote PHP file headers (name, version, description, author, requires WP/PHP).
 - ZIP archive of the plugin to be installed or updated.
 - The data is cached locally in WordPress transients (12-hour TTL) and never shared with third parties.
 

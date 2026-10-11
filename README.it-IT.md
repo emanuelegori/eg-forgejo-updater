@@ -30,7 +30,7 @@ eg-forgejo-updater/
 - WordPress 6.0 o superiore
 - PHP 8.0 o superiore (usa typed properties e named arguments)
 - Istanza Forgejo accessibile via HTTPS dall'host WordPress
-- Per ogni plugin da gestire: almeno un **tag** o una **release** nel relativo repo Forgejo
+- Per ogni plugin da gestire: una **release** nel relativo repo Forgejo è consigliata (senza release gli aggiornamenti arrivano dal branch primario)
 
 ---
 
@@ -132,9 +132,14 @@ WordPress scheduler (ogni 12h) o azione manuale
         └── Per ogni plugin con header Forgejo/Gitea Plugin URI:
               └── get_transient(eg_fu_release_{md5(plugin_file)})
                     ├── Cache presente → usa dato cached
-                    └── Cache assente  → chiama API Forgejo (1 sola chiamata)
-                          └── GET /api/v1/repos/{owner}/{repo}/raw/{file}.php?ref=main
-                                └── Parsa "Version:" dal sorgente remoto
+                    └── Cache assente  → chiama API Forgejo (2 chiamate)
+                          └── GET /api/v1/repos/{owner}/{repo}/releases/latest
+                                ├── Release trovata → versione da tag_name, pacchetto = primo .zip allegato
+                                │     └── GET …/raw/readme.txt?ref={tag}
+                                ├── HTTP 404 (nessuna release) → ripiego sul branch primario
+                                │     ├── GET …/raw/{file}.php?ref={branch} → parsa "Version:"
+                                │     └── GET …/raw/readme.txt?ref={branch}
+                                └── Altro errore (401/403, 5xx, rete) → nessun ripiego, compare in Stato
                                       ├── Versione remota > installata → inietta in $transient->response
                                       └── Versione uguale o inferiore  → rimuove da $transient->response
 ```
@@ -149,7 +154,7 @@ La cache dei dati di versione e salvata come WordPress transient con TTL di **12
 
 ### Confronto versioni
 
-WordPress utilizza internamente `version_compare()` (PHP nativo). La versione remota viene letta direttamente dall'header `Version:` del file PHP principale sul branch del repo.
+WordPress utilizza internamente `version_compare()` (PHP nativo). La versione remota è il tag dell'ultima release senza la `v` iniziale (`v2.13.0` → `2.13.0`). Solo per i repo senza release viene letta dall'header `Version:` del file PHP principale sul branch primario.
 
 ---
 
@@ -157,15 +162,19 @@ WordPress utilizza internamente `version_compare()` (PHP nativo). La versione re
 
 ### Download dell'archivio
 
-Il plugin scarica l'archivio ZIP del branch primario dal repo Forgejo:
+Il plugin scarica il primo ZIP allegato all'ultima release:
 
 ```
-https://git.esempio.com/owner/repo/archive/main.zip
+https://git.esempio.com/owner/repo/releases/download/v2.13.0/repo.zip
 ```
+
+Se la release non ha uno ZIP allegato usa l'archivio del tag (`archive/v2.13.0.zip`). Per un repo senza release, l'archivio del branch primario (`archive/main.zip`).
+
+Per una data versione tutti i siti ricevono gli stessi file: i commit arrivati sul branch dopo una release non vengono distribuiti fino alla release successiva.
 
 ### Problema del nome cartella
 
-Forgejo genera archivi con nome cartella tipo `repo-main/` che non corrisponde allo slug del plugin (es. `eg-fediverso-box/`). WordPress si aspetta che la cartella estratta abbia lo stesso nome dello slug.
+La cartella dentro lo ZIP non sempre corrisponde allo slug del plugin (es. `eg-fediverso-box/`): gli archivi di Forgejo usano il nome del repo, e lo ZIP di una release vecchia può portare il nome che il repo aveva allora. WordPress si aspetta che la cartella estratta abbia lo stesso nome dello slug.
 
 Il plugin risolve questo tramite il filtro `upgrader_source_selection` che rinomina la cartella estratta allo slug corretto prima che WordPress completi l'installazione.
 
@@ -247,8 +256,9 @@ Per ogni nuova versione di un plugin gestito:
 
 1. Aggiornare `Version:` nell'header del file PHP principale del plugin
 2. Fare commit e push sul branch primario
+3. Pubblicare su Forgejo una release con tag `v` + versione (es. `v2.13.0`) e lo ZIP del plugin allegato. Un workflow CI può farlo a ogni push che cambia la versione.
 
-Entro 12 ore (o immediatamente cliccando "Controlla aggiornamenti ora") WordPress mostrera la notifica di aggiornamento disponibile. Non serve creare release o tag.
+Entro 12 ore (o immediatamente cliccando "Controlla aggiornamenti ora") WordPress mostrerà la notifica di aggiornamento disponibile. Senza release il plugin continua ad aggiornarsi dal branch.
 
 ---
 
