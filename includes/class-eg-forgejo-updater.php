@@ -165,7 +165,18 @@ class EG_Forgejo_Updater {
                     'new_version' => $release['version'],
                     'url'         => $release['details_url'],
                     'package'     => $release['download_url'],
+                    'icons'       => [ 'svg' => plugins_url( 'images/icon.svg', EG_FORGEJO_UPDATER_PATH . 'eg-forgejo-updater.php' ) ],
                 ];
+
+                // Compatibilità dal readme.txt della release: WordPress avvisa e salta gli auto-update incompatibili.
+                foreach ( [ 'requires', 'requires_php' ] as $field ) {
+                    if ( ! empty( $release[ $field ] ) ) {
+                        $transient->response[ $plugin_file ]->$field = $release[ $field ];
+                    }
+                }
+                if ( ! empty( $release['tested'] ) ) {
+                    $transient->response[ $plugin_file ]->tested = self::normalize_tested( $release['tested'] );
+                }
             } else {
                 unset( $transient->response[ $plugin_file ] );
             }
@@ -224,7 +235,7 @@ class EG_Forgejo_Updater {
                 $info['requires'] = $release['requires'];
             }
             if ( ! empty( $release['tested'] ) ) {
-                $info['tested'] = $release['tested'];
+                $info['tested'] = self::normalize_tested( $release['tested'] );
             }
             if ( ! empty( $release['requires_php'] ) ) {
                 $info['requires_php'] = $release['requires_php'];
@@ -234,6 +245,19 @@ class EG_Forgejo_Updater {
         }
 
         return $result;
+    }
+
+    /**
+     * "Tested up to" con la sola major (7.1) vale per tutte le sue minor, come su WordPress.org:
+     * se il sito è sulla stessa major, restituisce la versione del sito (7.1.3), altrimenti
+     * WordPress confronta 7.1.3 con 7.1 e segnala il plugin come non testato.
+     */
+    public static function normalize_tested( string $tested ): string {
+        $wp_version = (string) get_bloginfo( 'version' );
+        if ( preg_match( '/^\d+\.\d+$/', $tested ) && preg_match( '/^(\d+\.\d+)(\.\d+)?/', $wp_version, $m ) && $m[1] === $tested ) {
+            return $m[0];
+        }
+        return $tested;
     }
 
     /**
@@ -425,8 +449,13 @@ class EG_Forgejo_Updater {
             return;
         }
 
-        foreach ( $this->plugins as $plugin_file => $config ) {
-            delete_transient( self::TRANSIENT_PREFIX . md5( $plugin_file ) );
+        // Solo i plugin appena aggiornati: svuotare tutto farebbe ripartire insieme
+        // le richieste di ogni plugin al controllo successivo.
+        $updated = $options['plugins'] ?? ( isset( $options['plugin'] ) ? [ $options['plugin'] ] : [] );
+        foreach ( (array) $updated as $plugin_file ) {
+            if ( isset( $this->plugins[ $plugin_file ] ) ) {
+                delete_transient( self::TRANSIENT_PREFIX . md5( $plugin_file ) );
+            }
         }
     }
 

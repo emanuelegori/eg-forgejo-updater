@@ -227,6 +227,8 @@ Nella pagina Plugin > Plugin installati, ogni plugin gestito da questo updater m
 
 Il logo SVG è incorporato inline nel PHP (`get_forgejo_svg()`), senza file di asset separati e senza richieste HTTP aggiuntive.
 
+In Bacheca > Aggiornamenti i plugin gestiti mostrano l'icona `images/icon.svg`, servita dal tuo sito: nessuna richiesta parte verso WordPress.org o verso il repository.
+
 ---
 
 ## Hook WordPress utilizzati

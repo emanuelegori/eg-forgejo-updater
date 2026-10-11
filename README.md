@@ -229,6 +229,8 @@ In Plugins > Installed Plugins, every plugin managed by this updater shows an ex
 
 The SVG logo is embedded inline in PHP (`get_forgejo_svg()`), with no separate asset files and no additional HTTP requests.
 
+In Dashboard > Updates, managed plugins show the icon `images/icon.svg`, served by your own site: no request leaves for WordPress.org or the repository.
+
 ---
 
 ## WordPress hooks used

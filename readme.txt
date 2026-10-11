@@ -4,7 +4,7 @@ Tags: forgejo, gitea, updater, self-hosted, updates
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 3.2.0
+Stable tag: 3.3.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Donate link: https://emanuelegori.uno/en/donate/
@@ -75,6 +75,12 @@ Some Forgejo instances cannot generate repository archives (the archive link ret
 Every 12 hours, or immediately with "Check for updates now" on the plugin page.
 
 == Changelog ==
+
+= 3.3.0 - 2026-10-11 =
+* New: updates carry the "Requires at least", "Requires PHP" and "Tested up to" values of the release. WordPress warns about incompatible updates and skips them in automatic updates.
+* New: plugins managed by the updater show an icon in the update lists.
+* Fixed: plugins tested with a major version (for example 7.1) are no longer reported as untested on its minor releases (7.1.3).
+* Fixed: after an update, only the updated plugins are checked again, not all of them.
 
 = 3.2.0 - 2026-10-11 =
 * New: delete button for inactive plugins in the admin table. It opens the standard WordPress confirmation page; deleting a plugin also removes its settings.

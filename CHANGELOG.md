@@ -2,7 +2,17 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
-## [3.2.0] - 2026-10-11
+## [3.3.0] - 2026-10-11
+
+### Added
+- **Compatibilità nell'oggetto di aggiornamento** (`inject_updates()`): `requires`, `requires_php` e `tested` dal `readme.txt` della release, prima usati solo nella scheda "Visualizza dettagli". WordPress ora mostra l'avviso di incompatibilità, disattiva il pulsante e salta l'auto-update se PHP o WordPress non bastano. Idea dal confronto con Git Updater, che li passa.
+- **Icona** (`images/icon.svg`) nell'oggetto di aggiornamento: in Bacheca → Aggiornamenti i plugin gestiti non hanno più l'icona grigia generica. Servita dal sito: niente icona geometrica di `s.w.org` (il browser avrebbe mandato a WordPress.org i nomi dei plugin privati) né icone dal repo (illeggibili dal browser nei repo privati, e una richiesta in più per plugin).
+
+### Fixed
+- **"Questo plugin non è stato testato con la tua versione di WordPress"** sulla 3.2.0 in produzione (WP 7.1.3, `Tested up to: 7.1`): WordPress confronta `7.1.3 <= 7.1`, falso. WordPress.org restituisce invece l'ultima minor della major dichiarata. `normalize_tested()`: se `Tested up to` è solo major e coincide con quella del sito, restituisce la versione del sito. Usata sia nella scheda sia nell'oggetto di aggiornamento.
+- **`clear_cache()` svuota solo i plugin appena aggiornati** (`$options['plugins']` / `$options['plugin']`) invece di tutti: il controllo successivo faceva ripartire insieme le richieste di ogni plugin e il rate limit di NPM rispondeva 503. "Controlla ora" continua a svuotare tutto.
+
+ - 2026-10-11
 
 ### Added
 - **Cestino** (ultima colonna): per i plugin disattivati porta alla conferma nativa di WordPress (`plugins.php?action=delete-selected&checked[]=…`, nonce `bulk-plugins`), che elenca i file ed esegue `uninstall.php`. Plugin attivo → cestino grigio con "Deactivate the plugin first" (WordPress filtra comunque i plugin attivi). Niente cestino per l'updater stesso e senza `delete_plugins` (che copre anche `DISALLOW_FILE_MODS`).
