@@ -2,6 +2,18 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [3.3.1] - 2026-10-11
+
+### Changed
+- **Pulsante "Automatic" → "Use WordPress.org"** (IT "Usa WordPress.org"), tooltip "Forced to Forgejo. Go back to updates from WordPress.org". Il pulsante (canale `auto` dopo "Use Forgejo") non cambia comportamento. "Automatic" era ambiguo: l'utente l'ha letto come Automattic, la società; ora è simmetrico a "Use Forgejo". Caso limite non coperto dall'etichetta: se il plugin esce da WordPress.org mentre è forzato su Forgejo, il ritorno ad `auto` lo lascia su Forgejo.
+- **Link "Documentation"** (riga del plugin e footer della pagina admin) verso la pagina del plugin sul sito invece che verso il repository: `eg_forgejo_updater_docs_url()`, URL traducibile (EN `/en/plugins/eg-forgejo-updater/`, IT `/plugin/eg-forgejo-updater/`), come in eg-social-timeline ed eg-repo-card. "Repository" resta sul repo.
+
+### Fixed
+- `CHANGELOG.md`: titolo della sezione 3.2.0 rotto (` - 2026-10-11` senza `## [3.2.0]`).
+
+### Why
+- Pagine del plugin pubblicate l'11 ottobre (41238/41239); l'etichetta è emersa rileggendo la sezione "Plugin presenti anche su WordPress.org".
+
 ## [3.3.0] - 2026-10-11
 
 ### Added
@@ -12,7 +24,7 @@ Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in qu
 - **"Questo plugin non è stato testato con la tua versione di WordPress"** sulla 3.2.0 in produzione (WP 7.1.3, `Tested up to: 7.1`): WordPress confronta `7.1.3 <= 7.1`, falso. WordPress.org restituisce invece l'ultima minor della major dichiarata. `normalize_tested()`: se `Tested up to` è solo major e coincide con quella del sito, restituisce la versione del sito. Usata sia nella scheda sia nell'oggetto di aggiornamento.
 - **`clear_cache()` svuota solo i plugin appena aggiornati** (`$options['plugins']` / `$options['plugin']`) invece di tutti: il controllo successivo faceva ripartire insieme le richieste di ogni plugin e il rate limit di NPM rispondeva 503. "Controlla ora" continua a svuotare tutto.
 
- - 2026-10-11
+## [3.2.0] - 2026-10-11
 
 ### Added
 - **Cestino** (ultima colonna): per i plugin disattivati porta alla conferma nativa di WordPress (`plugins.php?action=delete-selected&checked[]=…`, nonce `bulk-plugins`), che elenca i file ed esegue `uninstall.php`. Plugin attivo → cestino grigio con "Deactivate the plugin first" (WordPress filtra comunque i plugin attivi). Niente cestino per l'updater stesso e senza `delete_plugins` (che copre anche `DISALLOW_FILE_MODS`).

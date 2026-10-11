@@ -3,10 +3,9 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: EG Forgejo Updater 3.2.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/eg-forgejo-"
-"updater\n"
-"POT-Creation-Date: 2026-10-11T15:24:59+00:00\n"
+"Project-Id-Version: EG Forgejo Updater 3.3.1\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/egfu\n"
+"POT-Creation-Date: 2026-10-11T20:30:20+00:00\n"
 "PO-Revision-Date: 2026-09-16 22:00+0200\n"
 "Last-Translator: Emanuele Gori <https://emanuelegori.uno>\n"
 "Language-Team: Italiano\n"
@@ -46,11 +45,16 @@ msgstr ""
 msgid "https://emanuelegori.uno"
 msgstr ""
 
+#. translators: documentation page of the plugin. Translate with the localized page, if any; otherwise leave unchanged.
 #: eg-forgejo-updater.php:32
+msgid "https://emanuelegori.uno/en/plugins/eg-forgejo-updater/"
+msgstr "https://emanuelegori.uno/plugin/eg-forgejo-updater/"
+
+#: eg-forgejo-updater.php:37
 msgid "Settings"
 msgstr "Impostazioni"
 
-#: eg-forgejo-updater.php:33 includes/class-eg-forgejo-updater-admin.php:1164
+#: eg-forgejo-updater.php:38 includes/class-eg-forgejo-updater-admin.php:1164
 msgid "Documentation"
 msgstr "Documentazione"
 
@@ -118,12 +122,12 @@ msgid "Use Forgejo"
 msgstr "Usa Forgejo"
 
 #: includes/class-eg-forgejo-updater-admin.php:159
-msgid "Forced to Forgejo. Go back to automatic detection"
-msgstr "Forzato su Forgejo. Torna al rilevamento automatico"
+msgid "Forced to Forgejo. Go back to updates from WordPress.org"
+msgstr "Forzato su Forgejo. Torna agli aggiornamenti da WordPress.org"
 
 #: includes/class-eg-forgejo-updater-admin.php:159
-msgid "Automatic"
-msgstr "Automatico"
+msgid "Use WordPress.org"
+msgstr "Usa WordPress.org"
 
 #: includes/class-eg-forgejo-updater-admin.php:166
 msgid ""
@@ -430,7 +434,9 @@ msgstr "%s scaricato correttamente"
 msgid ""
 "File %1$s not found in the root of branch %2$s. The plugin main file must be "
 "named after the repository."
-msgstr "File %1$s non trovato nella radice del branch %2$s. Il file principale del plugin deve avere il nome del repository."
+msgstr ""
+"File %1$s non trovato nella radice del branch %2$s. Il file principale del "
+"plugin deve avere il nome del repository."
 
 #. translators: %d: HTTP status code.
 #: includes/class-eg-forgejo-updater-admin.php:554
@@ -469,7 +475,9 @@ msgstr "Origine degli aggiornamenti"
 msgid ""
 "Header %1$s must contain the full repository address (%2$s) — automatic "
 "updates will not work"
-msgstr "L'header %1$s deve contenere l'indirizzo completo del repository (%2$s) — gli aggiornamenti automatici non funzioneranno"
+msgstr ""
+"L'header %1$s deve contenere l'indirizzo completo del repository (%2$s) — "
+"gli aggiornamenti automatici non funzioneranno"
 
 #. translators: %s: repository address taken from the plugin header, wrapped in a code tag.
 #: includes/class-eg-forgejo-updater-admin.php:645
@@ -627,6 +635,6 @@ msgstr "EG Forgejo Updater v%s"
 msgid "License GPL-2.0-or-later"
 msgstr "Licenza GPL-2.0-or-later"
 
-#: includes/class-eg-forgejo-updater.php:206
+#: includes/class-eg-forgejo-updater.php:217
 msgid "No changelog available."
 msgstr "Nessun changelog disponibile."

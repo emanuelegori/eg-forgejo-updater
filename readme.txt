@@ -4,7 +4,7 @@ Tags: forgejo, gitea, updater, self-hosted, updates
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 3.3.0
+Stable tag: 3.3.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Donate link: https://emanuelegori.uno/en/donate/
@@ -75,6 +75,10 @@ Some Forgejo instances cannot generate repository archives (the archive link ret
 Every 12 hours, or immediately with "Check for updates now" on the plugin page.
 
 == Changelog ==
+
+= 3.3.1 - 2026-10-11 =
+* Changed: the button that hands a plugin back to WordPress.org is now labelled "Use WordPress.org".
+* Changed: the Documentation links open the plugin page on emanuelegori.uno.
 
 = 3.3.0 - 2026-10-11 =
 * New: updates carry the "Requires at least", "Requires PHP" and "Tested up to" values of the release. WordPress warns about incompatible updates and skips them in automatic updates.

@@ -156,7 +156,7 @@ class EG_Forgejo_Updater_Admin {
                             <?php if ( $force_forgejo ): ?>
                             <button type="submit" class="button button-small" title="<?php esc_attr_e( 'Update this plugin from Forgejo even though it is listed on WordPress.org', 'eg-forgejo-updater' ); ?>"><?php esc_html_e( 'Use Forgejo', 'eg-forgejo-updater' ); ?></button>
                             <?php else: ?>
-                            <button type="submit" class="button button-small" title="<?php esc_attr_e( 'Forced to Forgejo. Go back to automatic detection', 'eg-forgejo-updater' ); ?>"><?php esc_html_e( 'Automatic', 'eg-forgejo-updater' ); ?></button>
+                            <button type="submit" class="button button-small" title="<?php esc_attr_e( 'Forced to Forgejo. Go back to updates from WordPress.org', 'eg-forgejo-updater' ); ?>"><?php esc_html_e( 'Use WordPress.org', 'eg-forgejo-updater' ); ?></button>
                             <?php endif; ?>
                         </form>
                         <?php endif; ?>
@@ -1161,7 +1161,7 @@ class EG_Forgejo_Updater_Admin {
         );
 
         $links = [
-            $link( EG_FORGEJO_UPDATER_REPO_URL, __( 'Documentation', 'eg-forgejo-updater' ) ),
+            $link( eg_forgejo_updater_docs_url(), __( 'Documentation', 'eg-forgejo-updater' ) ),
             $link( EG_FORGEJO_UPDATER_REPO_URL, __( 'Repository', 'eg-forgejo-updater' ) ),
             $link( $donate_url, __( 'Support the project', 'eg-forgejo-updater' ) ),
         ];

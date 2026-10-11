@@ -122,7 +122,7 @@ When a managed plugin is published in the WordPress.org directory, the updater s
 
 - **Detection** reads the `update_plugins` transient filled by WordPress's own update check: an entry with `id = w.org/plugins/<slug>` means the plugin is in the directory. No extra request for plugins that are not.
 - **Slug collisions**: WordPress.org matches plugins by folder slug only. The updater steps aside only if the `Contributors:` line of the installed `readme.txt` shares at least one name with the plugin's contributors on WordPress.org (`plugins/info/1.2`, cached for one week). Otherwise the plugin stays on Forgejo and the Status column shows "Slug taken on WordPress.org".
-- **Manual switch**: the "Use Forgejo" button forces a directory plugin back to Forgejo (stored in `eg_forgejo_updater_channels`); "Automatic" undoes it.
+- **Manual switch**: the "Use Forgejo" button forces a directory plugin back to Forgejo (stored in `eg_forgejo_updater_channels`); "Use WordPress.org" undoes it.
 
 ### Why in wp-config.php and not in the database
 

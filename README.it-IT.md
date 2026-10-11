@@ -120,7 +120,7 @@ Quando un plugin gestito viene pubblicato nella directory di WordPress.org, l'up
 
 - **Rilevamento**: legge il transient `update_plugins` riempito dal controllo aggiornamenti di WordPress; una voce con `id = w.org/plugins/<slug>` indica un plugin della directory. Nessuna chiamata in più per i plugin che non ci sono.
 - **Omonimie**: WordPress.org abbina i plugin solo per slug della cartella. L'updater si fa da parte solo se la riga `Contributors:` del `readme.txt` installato ha almeno un nome in comune con i contributor del plugin su WordPress.org (`plugins/info/1.2`, in cache una settimana). Altrimenti il plugin resta su Forgejo e la colonna Stato mostra "Slug occupato su WordPress.org".
-- **Interruttore manuale**: il pulsante "Usa Forgejo" riporta un plugin della directory su Forgejo (salvato in `eg_forgejo_updater_channels`); "Automatico" annulla la scelta.
+- **Interruttore manuale**: il pulsante "Usa Forgejo" riporta un plugin della directory su Forgejo (salvato in `eg_forgejo_updater_channels`); "Usa WordPress.org" annulla la scelta.
 
 ### Perché in wp-config.php e non nel database
 
