@@ -102,6 +102,14 @@ oppure:
 
 I plugin rilevati automaticamente non possono essere rimossi dalla lista (basta rimuovere l'header per escluderli); il tooltip della colonna Sorgente dice se un plugin è stato rilevato dall'header o installato dal form.
 
+### Istanze che non generano archivi
+
+I ripieghi (`archive/{tag}.zip` per una release senza ZIP, `archive/{branch}.zip` per un repo senza release) dipendono dalla capacità dell'istanza di generare archivi. Alcune non ci riescono: forgejo.it (Forgejo 15.0.3), per esempio, risponde HTTP 500 a ogni richiesta `/archive/`. Il controllo della versione funziona lo stesso, quindi l'errore si vede solo al download dell'aggiornamento. Su un'istanza così, allegare lo ZIP del plugin a ogni release.
+
+### Eliminare un plugin
+
+L'ultima colonna ha un cestino per i plugin disattivati. Apre la pagina di conferma standard di WordPress (`plugins.php?action=delete-selected`), che elenca i file ed esegue l'`uninstall.php` del plugin: vengono cancellate anche le sue impostazioni. I plugin attivi mostrano un cestino grigio (prima vanno disattivati); EG Forgejo Updater stesso e gli utenti senza il permesso `delete_plugins` non hanno il cestino.
+
 ### Data di installazione
 
 Sotto la versione installata, la tabella mostra quando il plugin è stato installato o aggiornato l'ultima volta su questo sito, nel formato data del sito (l'ora è nel tooltip). La data è quella di modifica del file principale del plugin, quindi non costa richieste; cambia se il file viene modificato a mano, e un plugin copiato conservando le date dei file (`rsync -a`, `git clone`) mostra la data della copia d'origine.

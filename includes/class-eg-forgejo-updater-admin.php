@@ -54,12 +54,13 @@ class EG_Forgejo_Updater_Admin {
             <table class="wp-list-table widefat fixed striped" style="margin-top:8px">
                 <thead>
                     <tr>
-                        <th style="width:22%"><?php esc_html_e( 'Plugin', 'eg-forgejo-updater' ); ?></th>
-                        <th style="width:9%"><?php esc_html_e( 'Installed', 'eg-forgejo-updater' ); ?></th>
+                        <th style="width:21%"><?php esc_html_e( 'Plugin', 'eg-forgejo-updater' ); ?></th>
+                        <th style="width:10%"><?php esc_html_e( 'Installed', 'eg-forgejo-updater' ); ?></th>
                         <th style="width:9%"><?php esc_html_e( 'Remote', 'eg-forgejo-updater' ); ?></th>
-                        <th style="width:22%"><?php esc_html_e( 'Repository', 'eg-forgejo-updater' ); ?></th>
-                        <th style="width:16%"><?php esc_html_e( 'Source', 'eg-forgejo-updater' ); ?></th>
-                        <th style="width:22%"><?php esc_html_e( 'Status', 'eg-forgejo-updater' ); ?></th>
+                        <th style="width:21%"><?php esc_html_e( 'Repository', 'eg-forgejo-updater' ); ?></th>
+                        <th style="width:14%"><?php esc_html_e( 'Source', 'eg-forgejo-updater' ); ?></th>
+                        <th style="width:21%"><?php esc_html_e( 'Status', 'eg-forgejo-updater' ); ?></th>
+                        <th style="width:4%"><span class="screen-reader-text"><?php esc_html_e( 'Delete', 'eg-forgejo-updater' ); ?></span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -87,6 +88,15 @@ class EG_Forgejo_Updater_Admin {
                     $update_url    = wp_nonce_url(
                         admin_url( 'update.php?action=upgrade-plugin&plugin=' . urlencode( $plugin_file ) ),
                         'upgrade-plugin_' . $plugin_file
+                    );
+                    // Eliminazione: rimanda alla conferma nativa di WordPress (elenco file,
+                    // uninstall.php). Mai per l'updater stesso né per un plugin attivo.
+                    $can_delete    = current_user_can( 'delete_plugins' ) && isset( $all_wp[ $plugin_file ] )
+                        && plugin_basename( EG_FORGEJO_UPDATER_PATH . 'eg-forgejo-updater.php' ) !== $plugin_file;
+                    $is_active     = is_plugin_active( $plugin_file ) || is_plugin_active_for_network( $plugin_file );
+                    $delete_url    = wp_nonce_url(
+                        self_admin_url( 'plugins.php?action=delete-selected&checked[]=' . urlencode( $plugin_file ) ),
+                        'bulk-plugins'
                     );
                 ?>
                 <tr>
@@ -119,6 +129,12 @@ class EG_Forgejo_Updater_Admin {
                         <a href="<?php echo esc_url( $repo_url ); ?>" target="_blank" rel="noopener noreferrer">
                             <?php echo esc_html( $config['owner'] . '/' . $config['repo'] ); ?>
                         </a>
+                        <?php
+                        // Con più istanze owner/repo non basta: l'host dice da dove arriva.
+                        $repo_host = wp_parse_url( $plugin_base, PHP_URL_HOST );
+                        if ( $repo_host ): ?>
+                            <br><span style="color:#6b7280;font-size:12px"><?php echo esc_html( $repo_host ); ?></span>
+                        <?php endif; ?>
                         <?php endif; ?>
                     </td>
                     <td>
@@ -202,6 +218,16 @@ class EG_Forgejo_Updater_Admin {
                         </form>
                         <?php endif; ?>
                     </td>
+                    <td style="text-align:center">
+                        <?php if ( $can_delete && ! $is_active ):
+                            /* translators: %s: plugin name. */
+                            $delete_label = sprintf( __( 'Delete %s', 'eg-forgejo-updater' ), $config['name'] ?? $plugin_file );
+                            ?>
+                            <a href="<?php echo esc_url( $delete_url ); ?>" title="<?php echo esc_attr( $delete_label ); ?>" aria-label="<?php echo esc_attr( $delete_label ); ?>" style="color:#d63638;text-decoration:none"><span class="dashicons dashicons-trash" aria-hidden="true"></span></a>
+                        <?php elseif ( $can_delete ): ?>
+                            <span class="dashicons dashicons-trash" style="color:#c3c4c7" title="<?php esc_attr_e( 'Deactivate the plugin first', 'eg-forgejo-updater' ); ?>"></span>
+                        <?php endif; ?>
+                    </td>
                 </tr>
                 <?php endforeach; ?>
                 </tbody>
@@ -279,7 +305,13 @@ class EG_Forgejo_Updater_Admin {
                 <?php foreach ( $check_data['steps'] as $step ): ?>
                     <tr style="border-bottom:1px solid #f0f0f0">
                         <td style="padding:7px 0;width:24px;font-size:1.1em">
-                            <?php echo $step['ok'] ? '<span style="color:#008a20">&#10003;</span>' : '<span style="color:#d63638">&#10007;</span>'; ?>
+                            <?php
+                            if ( ! empty( $step['warn'] ) ) {
+                                echo '<span style="color:#dba617">&#9888;</span>';
+                            } else {
+                                echo $step['ok'] ? '<span style="color:#008a20">&#10003;</span>' : '<span style="color:#d63638">&#10007;</span>';
+                            }
+                            ?>
                         </td>
                         <td style="padding:7px 8px;font-weight:500"><?php echo esc_html( $step['label'] ); ?></td>
                         <td style="padding:7px 0;color:#6b7280;font-size:0.9em"><?php echo wp_kses( $step['detail'], [ 'code' => [] ] ); ?></td>
@@ -359,6 +391,22 @@ class EG_Forgejo_Updater_Admin {
             $all_ok  = false;
         }
 
+        // Step 1b — La cartella di destinazione non deve esistere: WordPress
+        // rifiuterebbe l'installazione solo dopo aver scaricato lo zip.
+        if ( $parsed && is_dir( WP_PLUGIN_DIR . '/' . $repo ) ) {
+            $steps[] = [
+                'ok'     => false,
+                'label'  => __( 'Destination folder', 'eg-forgejo-updater' ),
+                'detail' => sprintf(
+                    /* translators: %s: plugin folder name, wrapped in a code tag. */
+                    __( 'A plugin folder named %s already exists on this site. Delete that plugin first.', 'eg-forgejo-updater' ),
+                    '<code>' . esc_html( $repo ) . '</code>'
+                ),
+            ];
+            $all_ok = false;
+            $parsed = null;
+        }
+
         // Step 2 — Istanza Forgejo/Gitea valida (solo se URL valido)
         $is_forgejo = false;
         if ( $parsed ) {
@@ -408,7 +456,8 @@ class EG_Forgejo_Updater_Admin {
         }
 
         // Step 3 — Repository raggiungibile (solo se istanza valida)
-        $repo_exists = false;
+        $repo_exists    = false;
+        $default_branch = 'main';
         if ( $parsed && $is_forgejo ) {
             $repo_api_url = "{$base_url}/api/v1/repos/{$owner}/{$repo}";
             $repo_response = wp_remote_get( $repo_api_url, EG_Forgejo_Updater_API::request_args( $repo_api_url ) );
@@ -426,7 +475,9 @@ class EG_Forgejo_Updater_Admin {
                 ];
                 $all_ok  = false;
             } elseif ( $repo_code === 200 ) {
-                $repo_exists = true;
+                $repo_exists    = true;
+                $repo_data      = json_decode( wp_remote_retrieve_body( $repo_response ), true );
+                $default_branch = $this->sanitize_branch( (string) ( $repo_data['default_branch'] ?? '' ) );
                 $steps[] = [
                     'ok'     => true,
                     'label'  => $label_repo,
@@ -464,7 +515,7 @@ class EG_Forgejo_Updater_Admin {
         // Step 4 — Download file PHP (solo se repo esiste)
         $content = null;
         if ( $repo_exists ) {
-            $file_url  = "{$base_url}/api/v1/repos/{$owner}/{$repo}/raw/{$repo}.php?ref=main";
+            $file_url  = "{$base_url}/api/v1/repos/{$owner}/{$repo}/raw/{$repo}.php?ref=" . rawurlencode( $default_branch );
             $response  = wp_remote_get( $file_url, EG_Forgejo_Updater_API::request_args( $file_url, 'text/plain' ) );
             $http_code = is_wp_error( $response ) ? 0 : wp_remote_retrieve_response_code( $response );
 
@@ -484,9 +535,10 @@ class EG_Forgejo_Updater_Admin {
                     'ok'     => false,
                     'label'  => $label_download,
                     'detail' => sprintf(
-                        /* translators: %s: expected plugin main file name, wrapped in a code tag. */
-                        __( 'File %s not found in the repository root. The plugin main file must be named after the repository.', 'eg-forgejo-updater' ),
-                        '<code>' . esc_html( "{$repo}.php" ) . '</code>'
+                        /* translators: 1: expected plugin main file name, 2: branch name; both wrapped in code tags. */
+                        __( 'File %1$s not found in the root of branch %2$s. The plugin main file must be named after the repository.', 'eg-forgejo-updater' ),
+                        '<code>' . esc_html( "{$repo}.php" ) . '</code>',
+                        '<code>' . esc_html( $default_branch ) . '</code>'
                     ),
                 ];
                 $all_ok  = false;
@@ -558,9 +610,43 @@ class EG_Forgejo_Updater_Admin {
                     'detail' => sprintf(
                         /* translators: %s: plugin header name, wrapped in a code tag. */
                         __( 'Header %s present', 'eg-forgejo-updater' ),
-                        '<code>Forgejo Plugin URI</code>'
+                        '<code>' . esc_html( $headers['uri_header'] ) . '</code>'
                     ),
                 ];
+
+                // Stessa regola dell'updater: un header che lui non sa leggere vuol dire
+                // nessun aggiornamento dopo l'installazione.
+                $target = EG_Forgejo_Updater::parse_repo_uri( $headers['forgejo_uri'] );
+                if ( ! $target ) {
+                    $steps[] = [
+                        'ok'     => false,
+                        'label'  => __( 'Update source', 'eg-forgejo-updater' ),
+                        'detail' => sprintf(
+                            /* translators: 1: plugin header name, 2: expected address format; both wrapped in code tags. */
+                            __( 'Header %1$s must contain the full repository address (%2$s) — automatic updates will not work', 'eg-forgejo-updater' ),
+                            '<code>' . esc_html( $headers['uri_header'] ) . '</code>',
+                            '<code>https://git.example.com/owner/repo</code>'
+                        ),
+                    ];
+                    $all_ok = false;
+                }
+
+                // Gli aggiornamenti seguono l'header, non l'indirizzo da cui si installa.
+                $same = $target
+                    && EG_Forgejo_Updater_API::origin( $target['base_url'] ) === EG_Forgejo_Updater_API::origin( $base_url )
+                    && 0 === strcasecmp( $target['owner'] . '/' . $target['repo'], "{$owner}/{$repo}" );
+                if ( $target && ! $same ) {
+                    $steps[] = [
+                        'ok'     => true,
+                        'warn'   => true,
+                        'label'  => __( 'Update source', 'eg-forgejo-updater' ),
+                        'detail' => sprintf(
+                            /* translators: %s: repository address taken from the plugin header, wrapped in a code tag. */
+                            __( 'The plugin header points elsewhere: updates will come from %s.', 'eg-forgejo-updater' ),
+                            '<code>' . esc_html( $headers['forgejo_uri'] ) . '</code>'
+                        ),
+                    ];
+                }
             } else {
                 $steps[] = [
                     'ok'     => false,
@@ -578,7 +664,7 @@ class EG_Forgejo_Updater_Admin {
         // Step 8 — Pacchetto: ultima release se esiste, altrimenti il branch
         $package = null;
         if ( $all_ok && $content ) {
-            $branch      = $this->sanitize_branch( $headers['primary_branch'] ?? '' );
+            $branch      = ! empty( $headers['primary_branch'] ) ? $this->sanitize_branch( $headers['primary_branch'] ) : $default_branch;
             $api         = new EG_Forgejo_Updater_API();
             $release     = $api->get_latest_release( $base_url, $owner, $repo );
             $label_pkg   = __( 'Package', 'eg-forgejo-updater' );
@@ -945,8 +1031,10 @@ class EG_Forgejo_Updater_Admin {
         }
 
         // Accetta anche Gitea Plugin URI come alternativa
+        $result['uri_header'] = 'Forgejo Plugin URI';
         if ( empty( $result['forgejo_uri'] ) && ! empty( $result['gitea_uri'] ) ) {
             $result['forgejo_uri'] = $result['gitea_uri'];
+            $result['uri_header']  = 'Gitea Plugin URI';
         }
 
         return $result;

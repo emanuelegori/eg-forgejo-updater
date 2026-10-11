@@ -4,7 +4,7 @@ Tags: forgejo, gitea, updater, self-hosted, updates
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 3.1.0
+Stable tag: 3.2.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Donate link: https://emanuelegori.uno/en/donate/
@@ -29,7 +29,8 @@ Plugins with a `Forgejo Plugin URI` or `Gitea Plugin URI` header in the main PHP
 
 - Several Forgejo or Gitea instances at the same time, each with its own access token
 - Public and private repositories
-- Admin page with installed version and installation date, remote version, update channel and status of each plugin
+- Admin page with installed version and installation date, remote version, repository and instance, update channel and status of each plugin
+- Delete button for inactive plugins, through the standard WordPress confirmation
 - "View details" popup with description and changelog from the repository's `readme.txt`
 - Plugins also listed on WordPress.org can be handed back to WordPress.org for updates
 - Cache with WordPress transients (12 hours), compatible with persistent object caches
@@ -65,11 +66,24 @@ The main PHP file must be named like the repository (e.g. `my-plugin/my-plugin.p
 
 Recommended. With releases, sites install the latest one: the version comes from its tag and the package is the first ZIP attached to it, or the tag archive if none is attached. Without releases, the version is read from the main PHP file on the primary branch and the package is the branch archive.
 
+= An update fails while downloading the package. Why? =
+
+Some Forgejo instances cannot generate repository archives (the archive link returns an error). There, publish each release with the plugin ZIP attached: the updater downloads the attached ZIP and never needs the archive.
+
 = How often are updates checked? =
 
 Every 12 hours, or immediately with "Check for updates now" on the plugin page.
 
 == Changelog ==
+
+= 3.2.0 - 2026-10-11 =
+* New: delete button for inactive plugins in the admin table. It opens the standard WordPress confirmation page; deleting a plugin also removes its settings.
+* New: the Repository column shows the instance each plugin comes from.
+* New: the install checklist warns when the plugin header points to a different repository, which is where updates will come from.
+* New: the install checklist stops when a plugin folder with the same name already exists.
+* New: the install checklist stops when the plugin header uses the short `owner/repo` form, which receives no updates.
+* Fixed: the install checklist reads the repository's default branch instead of always using `main`.
+* Changed: the install checklist names the header actually found (`Forgejo Plugin URI` or `Gitea Plugin URI`).
 
 = 3.1.0 - 2026-10-11 =
 * New: the Installed column shows when the installed version was installed or last updated on this site, with the time in the tooltip.

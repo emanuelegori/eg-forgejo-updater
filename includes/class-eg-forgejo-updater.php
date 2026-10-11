@@ -81,7 +81,7 @@ class EG_Forgejo_Updater {
                 continue;
             }
 
-            $parsed = $this->parse_repo_uri( $uri );
+            $parsed = self::parse_repo_uri( $uri );
 
             if ( ! $parsed ) {
                 continue;
@@ -106,7 +106,7 @@ class EG_Forgejo_Updater {
      * Il formato breve owner/repo non è più accettato dalla 3.0.0: l'istanza
      * va sempre scritta nell'header.
      */
-    private function parse_repo_uri( string $uri ): ?array {
+    public static function parse_repo_uri( string $uri ): ?array {
         $uri = trim( $uri, '/' );
 
         // URI completo: https://git.esempio.com/owner/repo

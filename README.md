@@ -104,6 +104,14 @@ or:
 
 Plugins detected automatically cannot be removed from the list (just remove the header to exclude them); the tooltip on the Source column says whether a plugin was detected from its header or installed through the form.
 
+### Instances that cannot generate archives
+
+The fallbacks (`archive/{tag}.zip` for a release without ZIP, `archive/{branch}.zip` for a repository without releases) depend on the instance generating archives. Some cannot: forgejo.it (Forgejo 15.0.3), for example, answers HTTP 500 to every `/archive/` request. The version check still works, so the failure only shows up when the update is downloaded. On such an instance, attach the plugin ZIP to every release.
+
+### Deleting a plugin
+
+The last column holds a trash icon for inactive plugins. It opens the standard WordPress confirmation page (`plugins.php?action=delete-selected`), which lists the files and runs the plugin's `uninstall.php`: its settings are removed too. Active plugins show a grey icon (deactivate first); EG Forgejo Updater itself and users without the `delete_plugins` capability get no icon.
+
 ### Installation date
 
 Under the installed version, the admin table shows when the plugin was installed or last updated on this site, in the site's date format (time in the tooltip). The date is the modification time of the plugin's main file, so it costs no request; it changes if the file is edited by hand, and a plugin copied with its original file dates (`rsync -a`, `git clone`) shows the date of the copy's source.
