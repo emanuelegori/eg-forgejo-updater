@@ -37,7 +37,7 @@ Plugins with a `Forgejo Plugin URI` or `Gitea Plugin URI` header in the main PHP
 
 == Installation ==
 
-1. Upload the `eg-forgejo-updater` folder to `wp-content/plugins/` and activate the plugin
+1. Download the ZIP from the latest release on Forgejo, upload it from Plugins > Add New > Upload Plugin and activate the plugin
 2. For private repositories, add one access token per instance to `wp-config.php`:
 
 `define( 'EG_FORGEJO_UPDATER_TOKENS', array( 'https://git.example.com' => 'your_token' ) );`

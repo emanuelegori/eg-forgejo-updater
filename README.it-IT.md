@@ -2,6 +2,8 @@
 
 Plugin WordPress che installa e aggiorna plugin ospitati sulle tue istanze Forgejo o Gitea, una o più contemporaneamente, con i token di accesso tenuti in `wp-config.php`.
 
+Sviluppo, release e segnalazioni sono su [Forgejo](https://git.emanuelegori.uno/emanuelegori/eg-forgejo-updater). Il repository GitHub è un mirror in sola lettura.
+
 ---
 
 ## Struttura del progetto
@@ -35,11 +37,13 @@ eg-forgejo-updater/
 
 ## Installazione
 
-1. Caricare la cartella `eg-forgejo-updater/` in `wp-content/plugins/`
+1. Scaricare `eg-forgejo-updater.zip` dall'[ultima release](https://git.emanuelegori.uno/emanuelegori/eg-forgejo-updater/releases/latest) e caricarlo da Pannello di controllo > Plugin > Aggiungi nuovo > Carica plugin
 2. Aggiungere `EG_FORGEJO_UPDATER_TOKENS` in `wp-config.php` (necessario per repo privati)
 3. Attivare il plugin da Pannello di controllo > Plugin
 4. I plugin con header `Forgejo Plugin URI` o `Gitea Plugin URI` vengono rilevati automaticamente
 5. Per installare altri plugin da Forgejo, usare la funzione integrata descritta di seguito
+
+> Usare lo ZIP della release, non il pulsante "Download ZIP" di GitHub: quell'archivio contiene gli ultimi commit invece dell'ultima release, in una cartella chiamata `eg-forgejo-updater-main/`.
 
 ---
 
