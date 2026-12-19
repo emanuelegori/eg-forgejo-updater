@@ -3,9 +3,10 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: EG Forgejo Updater 3.3.1\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/egfu\n"
-"POT-Creation-Date: 2026-10-11T20:30:20+00:00\n"
+"Project-Id-Version: EG Forgejo Updater 3.3.2\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/eg-forgejo-"
+"updater\n"
+"POT-Creation-Date: 2026-12-19T17:11:51+00:00\n"
 "PO-Revision-Date: 2026-09-16 22:00+0200\n"
 "Last-Translator: Emanuele Gori <https://emanuelegori.uno>\n"
 "Language-Team: Italiano\n"
@@ -54,7 +55,7 @@ msgstr "https://emanuelegori.uno/plugin/eg-forgejo-updater/"
 msgid "Settings"
 msgstr "Impostazioni"
 
-#: eg-forgejo-updater.php:38 includes/class-eg-forgejo-updater-admin.php:1164
+#: eg-forgejo-updater.php:38 includes/class-eg-forgejo-updater-admin.php:1167
 msgid "Documentation"
 msgstr "Documentazione"
 
@@ -75,8 +76,8 @@ msgid "Remote"
 msgstr "Remota"
 
 #: includes/class-eg-forgejo-updater-admin.php:60
-#: includes/class-eg-forgejo-updater-admin.php:333
-#: includes/class-eg-forgejo-updater-admin.php:1165
+#: includes/class-eg-forgejo-updater-admin.php:336
+#: includes/class-eg-forgejo-updater-admin.php:1168
 msgid "Repository"
 msgstr "Repository"
 
@@ -93,43 +94,43 @@ msgid "Delete"
 msgstr "Elimina"
 
 #. translators: %s: date and time the plugin was installed or last updated on this site.
-#: includes/class-eg-forgejo-updater-admin.php:109
+#: includes/class-eg-forgejo-updater-admin.php:110
 msgid "Installed or updated on this site: %s"
 msgstr "Installato o aggiornato su questo sito: %s"
 
-#: includes/class-eg-forgejo-updater-admin.php:142
+#: includes/class-eg-forgejo-updater-admin.php:143
 msgid ""
 "Listed in the WordPress.org directory: details and updates come from there"
 msgstr ""
 "Presente nella directory di WordPress.org: dettagli e aggiornamenti arrivano "
 "da lì"
 
-#: includes/class-eg-forgejo-updater-admin.php:144
+#: includes/class-eg-forgejo-updater-admin.php:145
 msgid "Automatically detected from the plugin header"
 msgstr "Rilevato automaticamente dall'header del plugin"
 
-#: includes/class-eg-forgejo-updater-admin.php:146
+#: includes/class-eg-forgejo-updater-admin.php:147
 msgid "Installed through Forgejo Updater"
 msgstr "Installato tramite Forgejo Updater"
 
-#: includes/class-eg-forgejo-updater-admin.php:157
+#: includes/class-eg-forgejo-updater-admin.php:158
 msgid ""
 "Update this plugin from Forgejo even though it is listed on WordPress.org"
 msgstr "Aggiorna questo plugin da Forgejo anche se è presente su WordPress.org"
 
-#: includes/class-eg-forgejo-updater-admin.php:157
+#: includes/class-eg-forgejo-updater-admin.php:158
 msgid "Use Forgejo"
 msgstr "Usa Forgejo"
 
-#: includes/class-eg-forgejo-updater-admin.php:159
+#: includes/class-eg-forgejo-updater-admin.php:160
 msgid "Forced to Forgejo. Go back to updates from WordPress.org"
 msgstr "Forzato su Forgejo. Torna agli aggiornamenti da WordPress.org"
 
-#: includes/class-eg-forgejo-updater-admin.php:159
+#: includes/class-eg-forgejo-updater-admin.php:160
 msgid "Use WordPress.org"
 msgstr "Usa WordPress.org"
 
-#: includes/class-eg-forgejo-updater-admin.php:166
+#: includes/class-eg-forgejo-updater-admin.php:167
 msgid ""
 "A plugin with the same slug is on WordPress.org, but its contributors do not "
 "match the Contributors in this plugin's readme.txt. Updates stay on Forgejo."
@@ -138,11 +139,11 @@ msgstr ""
 "corrispondono ai Contributors del readme.txt di questo plugin. Gli "
 "aggiornamenti restano su Forgejo."
 
-#: includes/class-eg-forgejo-updater-admin.php:166
+#: includes/class-eg-forgejo-updater-admin.php:167
 msgid "Slug taken on WordPress.org"
 msgstr "Slug occupato su WordPress.org"
 
-#: includes/class-eg-forgejo-updater-admin.php:168
+#: includes/class-eg-forgejo-updater-admin.php:169
 msgid ""
 "Could not reach WordPress.org to verify the contributors. Updates stay on "
 "Forgejo until the next attempt."
@@ -150,11 +151,23 @@ msgstr ""
 "Impossibile raggiungere WordPress.org per verificare i contributor. Gli "
 "aggiornamenti restano su Forgejo fino al prossimo tentativo."
 
-#: includes/class-eg-forgejo-updater-admin.php:168
+#: includes/class-eg-forgejo-updater-admin.php:169
 msgid "WordPress.org check failed"
 msgstr "Verifica WordPress.org non riuscita"
 
-#: includes/class-eg-forgejo-updater-admin.php:173
+#: includes/class-eg-forgejo-updater-admin.php:172
+msgid ""
+"The repository address in the plugin header starts with http://. Change it "
+"to https:// to receive updates."
+msgstr ""
+"L'indirizzo del repository nell'header del plugin inizia con http://. "
+"Cambialo in https:// per ricevere gli aggiornamenti."
+
+#: includes/class-eg-forgejo-updater-admin.php:172
+msgid "No updates over http://"
+msgstr "Nessun aggiornamento via http://"
+
+#: includes/class-eg-forgejo-updater-admin.php:176
 msgid ""
 "Plugin main file or branch not found. Check that remote_file, branch and "
 "repository name are correct."
@@ -162,11 +175,11 @@ msgstr ""
 "File principale del plugin o branch non trovati. Verifica che remote_file, "
 "branch e nome repo siano corretti."
 
-#: includes/class-eg-forgejo-updater-admin.php:173
+#: includes/class-eg-forgejo-updater-admin.php:176
 msgid "HTTP 404 — wrong file/branch"
 msgstr "HTTP 404 — file/branch errato"
 
-#: includes/class-eg-forgejo-updater-admin.php:175
+#: includes/class-eg-forgejo-updater-admin.php:178
 msgid ""
 "Forgejo token rejected. Check the token scope and that the repository is "
 "included in it."
@@ -175,11 +188,11 @@ msgstr ""
 "scope."
 
 #. translators: %d: HTTP status code.
-#: includes/class-eg-forgejo-updater-admin.php:177
+#: includes/class-eg-forgejo-updater-admin.php:180
 msgid "HTTP %d — token rejected"
 msgstr "HTTP %d — token rifiutato"
 
-#: includes/class-eg-forgejo-updater-admin.php:180
+#: includes/class-eg-forgejo-updater-admin.php:183
 msgid ""
 "Forgejo server temporarily unavailable after 3 attempts. It will be retried "
 "on the next cycle."
@@ -188,39 +201,39 @@ msgstr ""
 "prossimo ciclo."
 
 #. translators: %d: HTTP status code.
-#: includes/class-eg-forgejo-updater-admin.php:182
+#: includes/class-eg-forgejo-updater-admin.php:185
 msgid "HTTP %d — server busy"
 msgstr "HTTP %d — server occupato"
 
-#: includes/class-eg-forgejo-updater-admin.php:185
+#: includes/class-eg-forgejo-updater-admin.php:188
 msgid ""
 "Network error (timeout or DNS). Check connectivity to the Forgejo server."
 msgstr ""
 "Errore di rete (timeout o DNS). Verifica connettività verso il server "
 "Forgejo."
 
-#: includes/class-eg-forgejo-updater-admin.php:185
+#: includes/class-eg-forgejo-updater-admin.php:188
 msgid "Network error"
 msgstr "Errore di rete"
 
-#: includes/class-eg-forgejo-updater-admin.php:187
+#: includes/class-eg-forgejo-updater-admin.php:190
 msgid "Unexpected response from the Forgejo server."
 msgstr "Risposta inattesa dal server Forgejo."
 
 #. translators: %d: HTTP status code.
-#: includes/class-eg-forgejo-updater-admin.php:189
+#: includes/class-eg-forgejo-updater-admin.php:192
 msgid "HTTP %d"
 msgstr "HTTP %d"
 
-#: includes/class-eg-forgejo-updater-admin.php:193
+#: includes/class-eg-forgejo-updater-admin.php:196
 msgid "Update"
 msgstr "Aggiorna"
 
-#: includes/class-eg-forgejo-updater-admin.php:195
+#: includes/class-eg-forgejo-updater-admin.php:198
 msgid "Up to date"
 msgstr "Aggiornato"
 
-#: includes/class-eg-forgejo-updater-admin.php:198
+#: includes/class-eg-forgejo-updater-admin.php:201
 msgid ""
 "No release published on Forgejo: the version and the package come from the "
 "branch."
@@ -228,39 +241,39 @@ msgstr ""
 "Nessuna release pubblicata su Forgejo: versione e pacchetto arrivano dal "
 "branch."
 
-#: includes/class-eg-forgejo-updater-admin.php:198
+#: includes/class-eg-forgejo-updater-admin.php:201
 msgid "No release: updates from branch"
 msgstr "Nessuna release: aggiorna dal branch"
 
-#: includes/class-eg-forgejo-updater-admin.php:201
+#: includes/class-eg-forgejo-updater-admin.php:204
 msgid "Version currently published in the WordPress.org directory"
 msgstr "Versione attualmente pubblicata nella directory di WordPress.org"
 
 #. translators: %s: plugin version published on WordPress.org.
-#: includes/class-eg-forgejo-updater-admin.php:203
+#: includes/class-eg-forgejo-updater-admin.php:206
 msgid "On WordPress.org: %s"
 msgstr "Su WordPress.org: %s"
 
 #. translators: %s: plugin name.
-#: includes/class-eg-forgejo-updater-admin.php:208
+#: includes/class-eg-forgejo-updater-admin.php:211
 msgid "Remove %s from the list?"
 msgstr "Rimuovere %s dalla lista?"
 
-#: includes/class-eg-forgejo-updater-admin.php:216
+#: includes/class-eg-forgejo-updater-admin.php:219
 msgid "Remove"
 msgstr "Rimuovi"
 
 #. translators: %s: plugin name.
-#: includes/class-eg-forgejo-updater-admin.php:224
+#: includes/class-eg-forgejo-updater-admin.php:227
 msgid "Delete %s"
 msgstr "Elimina %s"
 
-#: includes/class-eg-forgejo-updater-admin.php:228
+#: includes/class-eg-forgejo-updater-admin.php:231
 msgid "Deactivate the plugin first"
 msgstr "Prima disattiva il plugin"
 
 #. translators: %s: name of the "Forgejo Plugin URI" plugin header, wrapped in a code tag.
-#: includes/class-eg-forgejo-updater-admin.php:240
+#: includes/class-eg-forgejo-updater-admin.php:243
 msgid ""
 "No plugin detected. Add the %s header to your plugins, or install one from "
 "Forgejo below."
@@ -268,16 +281,16 @@ msgstr ""
 "Nessun plugin rilevato. Aggiungi l'header %s ai tuoi plugin oppure "
 "installane uno da Forgejo qui sotto."
 
-#: includes/class-eg-forgejo-updater-admin.php:253
+#: includes/class-eg-forgejo-updater-admin.php:256
 msgid "Check for updates now"
 msgstr "Controlla aggiornamenti ora"
 
-#: includes/class-eg-forgejo-updater-admin.php:258
+#: includes/class-eg-forgejo-updater-admin.php:261
 msgid "Install a plugin from Forgejo"
 msgstr "Installa plugin da Forgejo"
 
 #. translators: %s: name of the "Forgejo Plugin URI" plugin header, wrapped in a code tag.
-#: includes/class-eg-forgejo-updater-admin.php:264
+#: includes/class-eg-forgejo-updater-admin.php:267
 msgid ""
 "Paste the URL of a Forgejo repository; a private one needs a token for its "
 "instance. The plugin must carry the %s header to support automatic updates."
@@ -286,90 +299,90 @@ msgstr ""
 "sua istanza. Il plugin deve avere l'header %s per ricevere gli aggiornamenti "
 "automatici."
 
-#: includes/class-eg-forgejo-updater-admin.php:276
+#: includes/class-eg-forgejo-updater-admin.php:279
 msgid "Repository URL"
 msgstr "URL Repository"
 
 #. translators: %s: example repository URL, wrapped in a code tag.
-#: includes/class-eg-forgejo-updater-admin.php:286
+#: includes/class-eg-forgejo-updater-admin.php:289
 msgid "Example: %s"
 msgstr "Esempio: %s"
 
-#: includes/class-eg-forgejo-updater-admin.php:296
+#: includes/class-eg-forgejo-updater-admin.php:299
 msgid "Check and continue"
 msgstr "Verifica e continua"
 
-#: includes/class-eg-forgejo-updater-admin.php:303
+#: includes/class-eg-forgejo-updater-admin.php:306
 msgid "Check results"
 msgstr "Risultato verifica"
 
-#: includes/class-eg-forgejo-updater-admin.php:327
+#: includes/class-eg-forgejo-updater-admin.php:330
 msgid "Confirm installation"
 msgstr "Conferma installazione"
 
-#: includes/class-eg-forgejo-updater-admin.php:328
+#: includes/class-eg-forgejo-updater-admin.php:331
 msgid "You are about to install the following plugin from Forgejo:"
 msgstr "Stai per installare il seguente plugin da Forgejo:"
 
-#: includes/class-eg-forgejo-updater-admin.php:330
+#: includes/class-eg-forgejo-updater-admin.php:333
 msgid "Name"
 msgstr "Nome"
 
-#: includes/class-eg-forgejo-updater-admin.php:331
+#: includes/class-eg-forgejo-updater-admin.php:334
 msgid "Version"
 msgstr "Versione"
 
-#: includes/class-eg-forgejo-updater-admin.php:332
+#: includes/class-eg-forgejo-updater-admin.php:335
 msgid "Author"
 msgstr "Autore"
 
-#: includes/class-eg-forgejo-updater-admin.php:339
+#: includes/class-eg-forgejo-updater-admin.php:342
 msgid "Install plugin"
 msgstr "Installa plugin"
 
-#: includes/class-eg-forgejo-updater-admin.php:340
+#: includes/class-eg-forgejo-updater-admin.php:343
 msgid "Cancel"
 msgstr "Annulla"
 
-#: includes/class-eg-forgejo-updater-admin.php:354
-#: includes/class-eg-forgejo-updater-admin.php:748
-#: includes/class-eg-forgejo-updater-admin.php:802
-#: includes/class-eg-forgejo-updater-admin.php:828
-#: includes/class-eg-forgejo-updater-admin.php:843
+#: includes/class-eg-forgejo-updater-admin.php:357
+#: includes/class-eg-forgejo-updater-admin.php:754
+#: includes/class-eg-forgejo-updater-admin.php:805
+#: includes/class-eg-forgejo-updater-admin.php:831
+#: includes/class-eg-forgejo-updater-admin.php:846
 msgid "Unauthorized access."
 msgstr "Accesso non autorizzato."
 
-#: includes/class-eg-forgejo-updater-admin.php:365
+#: includes/class-eg-forgejo-updater-admin.php:368
 msgid "URL format"
 msgstr "Formato URL"
 
-#: includes/class-eg-forgejo-updater-admin.php:366
+#: includes/class-eg-forgejo-updater-admin.php:369
 msgid "Forgejo/Gitea instance"
 msgstr "Istanza Forgejo/Gitea"
 
-#: includes/class-eg-forgejo-updater-admin.php:367
+#: includes/class-eg-forgejo-updater-admin.php:370
 msgid "Repository reachable"
 msgstr "Repository raggiungibile"
 
-#: includes/class-eg-forgejo-updater-admin.php:368
+#: includes/class-eg-forgejo-updater-admin.php:371
 msgid "PHP file download"
 msgstr "Download file PHP"
 
-#: includes/class-eg-forgejo-updater-admin.php:375
+#: includes/class-eg-forgejo-updater-admin.php:378
 msgid "The host is unreachable or points to a private/reserved address."
 msgstr "L'host non è raggiungibile o punta a un indirizzo privato/riservato."
 
 #. translators: %s: expected URL format, wrapped in a code tag.
-#: includes/class-eg-forgejo-updater-admin.php:387
+#: includes/class-eg-forgejo-updater-admin.php:390
 msgid "Invalid URL. Expected format: %s"
 msgstr "URL non valido. Formato atteso: %s"
 
-#: includes/class-eg-forgejo-updater-admin.php:399
+#: includes/class-eg-forgejo-updater-admin.php:402
 msgid "Destination folder"
 msgstr "Cartella di destinazione"
 
 #. translators: %s: plugin folder name, wrapped in a code tag.
-#: includes/class-eg-forgejo-updater-admin.php:402
+#: includes/class-eg-forgejo-updater-admin.php:405
 msgid ""
 "A plugin folder named %s already exists on this site. Delete that plugin "
 "first."
@@ -378,12 +391,12 @@ msgstr ""
 "quel plugin."
 
 #. translators: %s: detected Forgejo/Gitea version number.
-#: includes/class-eg-forgejo-updater-admin.php:425
+#: includes/class-eg-forgejo-updater-admin.php:428
 msgid "Version %s detected"
 msgstr "Rilevata versione %s"
 
 #. translators: %s: wp-config.php file name, wrapped in a code tag.
-#: includes/class-eg-forgejo-updater-admin.php:437
+#: includes/class-eg-forgejo-updater-admin.php:440
 msgid ""
 "Instance detected (HTTP 401 — the token configured in %s is not valid, only "
 "public repositories will work)"
@@ -392,13 +405,13 @@ msgstr ""
 "solo per repo pubblici)"
 
 #. translators: %s: network error message.
-#: includes/class-eg-forgejo-updater-admin.php:447
-#: includes/class-eg-forgejo-updater-admin.php:472
-#: includes/class-eg-forgejo-updater-admin.php:549
+#: includes/class-eg-forgejo-updater-admin.php:450
+#: includes/class-eg-forgejo-updater-admin.php:475
+#: includes/class-eg-forgejo-updater-admin.php:552
 msgid "Network error: %s"
 msgstr "Errore di rete: %s"
 
-#: includes/class-eg-forgejo-updater-admin.php:453
+#: includes/class-eg-forgejo-updater-admin.php:456
 msgid ""
 "The address does not look like a Forgejo or Gitea instance. Check the URL."
 msgstr ""
@@ -406,12 +419,12 @@ msgstr ""
 "l'URL."
 
 #. translators: %s: repository path, in owner/repo form.
-#: includes/class-eg-forgejo-updater-admin.php:486
+#: includes/class-eg-forgejo-updater-admin.php:489
 msgid "%s found"
 msgstr "%s trovato"
 
 #. translators: %s: wp-config.php file name, wrapped in a code tag.
-#: includes/class-eg-forgejo-updater-admin.php:496
+#: includes/class-eg-forgejo-updater-admin.php:499
 msgid ""
 "Repository not found. Check that the URL is correct. If the repository is "
 "private, a token must be configured in %s."
@@ -420,17 +433,17 @@ msgstr ""
 "privato è necessario configurare il token in %s."
 
 #. translators: %d: HTTP status code.
-#: includes/class-eg-forgejo-updater-admin.php:507
+#: includes/class-eg-forgejo-updater-admin.php:510
 msgid "The server returned an error (HTTP %d). Please try again later."
 msgstr "Il server ha risposto con un errore (HTTP %d). Riprova più tardi."
 
 #. translators: %s: plugin main file path, wrapped in a code tag.
-#: includes/class-eg-forgejo-updater-admin.php:529
+#: includes/class-eg-forgejo-updater-admin.php:532
 msgid "%s downloaded successfully"
 msgstr "%s scaricato correttamente"
 
 #. translators: 1: expected plugin main file name, 2: branch name; both wrapped in code tags.
-#: includes/class-eg-forgejo-updater-admin.php:539
+#: includes/class-eg-forgejo-updater-admin.php:542
 msgid ""
 "File %1$s not found in the root of branch %2$s. The plugin main file must be "
 "named after the repository."
@@ -439,39 +452,39 @@ msgstr ""
 "plugin deve avere il nome del repository."
 
 #. translators: %d: HTTP status code.
-#: includes/class-eg-forgejo-updater-admin.php:554
-#: includes/class-eg-forgejo-updater-admin.php:700
+#: includes/class-eg-forgejo-updater-admin.php:557
+#: includes/class-eg-forgejo-updater-admin.php:706
 msgid "Unexpected error (HTTP %d). Please try again later."
 msgstr "Errore inatteso (HTTP %d). Riprova più tardi."
 
 #. translators: %s: plugin header name, e.g. "Plugin Name" or "Version".
-#: includes/class-eg-forgejo-updater-admin.php:566
-#: includes/class-eg-forgejo-updater-admin.php:586
+#: includes/class-eg-forgejo-updater-admin.php:569
+#: includes/class-eg-forgejo-updater-admin.php:589
 msgid "%s header"
 msgstr "Header %s"
 
 #. translators: %s: plugin header name, wrapped in a code tag.
-#: includes/class-eg-forgejo-updater-admin.php:575
-#: includes/class-eg-forgejo-updater-admin.php:595
+#: includes/class-eg-forgejo-updater-admin.php:578
+#: includes/class-eg-forgejo-updater-admin.php:598
 msgid "Header %s not found"
 msgstr "Header %s non trovato"
 
-#: includes/class-eg-forgejo-updater-admin.php:605
+#: includes/class-eg-forgejo-updater-admin.php:608
 msgid "Forgejo Updater compatibility"
 msgstr "Compatibilità Forgejo Updater"
 
 #. translators: %s: plugin header name, wrapped in a code tag.
-#: includes/class-eg-forgejo-updater-admin.php:612
+#: includes/class-eg-forgejo-updater-admin.php:615
 msgid "Header %s present"
 msgstr "Header %s presente"
 
-#: includes/class-eg-forgejo-updater-admin.php:623
-#: includes/class-eg-forgejo-updater-admin.php:642
+#: includes/class-eg-forgejo-updater-admin.php:629
+#: includes/class-eg-forgejo-updater-admin.php:648
 msgid "Update source"
 msgstr "Origine degli aggiornamenti"
 
 #. translators: 1: plugin header name, 2: expected address format; both wrapped in code tags.
-#: includes/class-eg-forgejo-updater-admin.php:626
+#: includes/class-eg-forgejo-updater-admin.php:632
 msgid ""
 "Header %1$s must contain the full repository address (%2$s) — automatic "
 "updates will not work"
@@ -480,44 +493,44 @@ msgstr ""
 "gli aggiornamenti automatici non funzioneranno"
 
 #. translators: %s: repository address taken from the plugin header, wrapped in a code tag.
-#: includes/class-eg-forgejo-updater-admin.php:645
+#: includes/class-eg-forgejo-updater-admin.php:651
 msgid "The plugin header points elsewhere: updates will come from %s."
 msgstr ""
 "L'header del plugin punta altrove: gli aggiornamenti arriveranno da %s."
 
 #. translators: %s: plugin header name, wrapped in a code tag.
-#: includes/class-eg-forgejo-updater-admin.php:656
+#: includes/class-eg-forgejo-updater-admin.php:662
 msgid "Header %s missing — automatic updates will not work"
 msgstr "Header %s mancante — gli aggiornamenti automatici non funzioneranno"
 
-#: includes/class-eg-forgejo-updater-admin.php:670
+#: includes/class-eg-forgejo-updater-admin.php:676
 msgid "Package"
 msgstr "Pacchetto"
 
 #. translators: %s: release tag, wrapped in a code tag.
-#: includes/class-eg-forgejo-updater-admin.php:679
+#: includes/class-eg-forgejo-updater-admin.php:685
 msgid "Release %s"
 msgstr "Release %s"
 
 #. translators: %s: branch name, wrapped in a code tag.
-#: includes/class-eg-forgejo-updater-admin.php:690
+#: includes/class-eg-forgejo-updater-admin.php:696
 msgid "Branch %s (no release published)"
 msgstr "Branch %s (nessuna release pubblicata)"
 
-#: includes/class-eg-forgejo-updater-admin.php:881
+#: includes/class-eg-forgejo-updater-admin.php:884
 msgid "Plugin removed from the list."
 msgstr "Plugin rimosso dalla lista."
 
-#: includes/class-eg-forgejo-updater-admin.php:882
+#: includes/class-eg-forgejo-updater-admin.php:885
 msgid "Cache cleared. Updates checked again."
 msgstr "Cache svuotata. Aggiornamenti ricontrollati."
 
-#: includes/class-eg-forgejo-updater-admin.php:883
+#: includes/class-eg-forgejo-updater-admin.php:886
 msgid "Update channel changed."
 msgstr "Canale di aggiornamento modificato."
 
 #. translators: 1: installed plugin name, 2: URL of the WordPress plugins list.
-#: includes/class-eg-forgejo-updater-admin.php:904
+#: includes/class-eg-forgejo-updater-admin.php:907
 msgid ""
 "Plugin <strong>%1$s</strong> installed successfully. Activate it from the <a "
 "href=\"%2$s\">plugins list</a>."
@@ -525,12 +538,12 @@ msgstr ""
 "Plugin <strong>%1$s</strong> installato correttamente. Attivalo dalla <a "
 "href=\"%2$s\">lista plugin</a>."
 
-#: includes/class-eg-forgejo-updater-admin.php:920
+#: includes/class-eg-forgejo-updater-admin.php:923
 msgid "Invalid URL. Paste the full URL of the Forgejo repository."
 msgstr "URL non valido. Incolla l'URL completo del repository Forgejo."
 
 #. translators: %s: example plugin main file path, wrapped in a code tag.
-#: includes/class-eg-forgejo-updater-admin.php:923
+#: includes/class-eg-forgejo-updater-admin.php:926
 msgid ""
 "Could not download the plugin main file. Check that the repository is public "
 "and that the file is named after the repository (e.g. %s)."
@@ -539,7 +552,7 @@ msgstr ""
 "pubblico e che il file si chiami come il repo (es. %s)."
 
 #. translators: %s: name of the "Forgejo Plugin URI" plugin header, wrapped in a code tag.
-#: includes/class-eg-forgejo-updater-admin.php:928
+#: includes/class-eg-forgejo-updater-admin.php:931
 msgid ""
 "Incompatible plugin: the %s header is missing. The plugin does not support "
 "automatic updates through EG Forgejo Updater."
@@ -548,43 +561,47 @@ msgstr ""
 "aggiornamenti automatici tramite EG Forgejo Updater."
 
 #. translators: 1: "Plugin Name" header, 2: "Version" header, both wrapped in code tags.
-#: includes/class-eg-forgejo-updater-admin.php:933
+#: includes/class-eg-forgejo-updater-admin.php:936
 msgid "Incomplete plugin header: %1$s or %2$s is missing."
 msgstr "Header del plugin incompleto: mancano %1$s o %2$s."
 
-#: includes/class-eg-forgejo-updater-admin.php:937
+#: includes/class-eg-forgejo-updater-admin.php:940
 msgid "Session expired. Start the installation again."
 msgstr "Sessione scaduta. Ripeti la procedura di installazione."
 
 #. translators: %s: wp-content/plugins/ directory path, wrapped in a code tag.
-#: includes/class-eg-forgejo-updater-admin.php:940
-msgid "Installation failed. Check the permissions of the %s directory."
-msgstr "Installazione fallita. Verifica i permessi della cartella %s."
+#: includes/class-eg-forgejo-updater-admin.php:943
+msgid ""
+"Installation failed. Check that the package can be downloaded and that the "
+"%s directory is writable."
+msgstr ""
+"Installazione fallita. Verifica che il pacchetto si possa scaricare e che la "
+"cartella %s sia scrivibile."
 
-#: includes/class-eg-forgejo-updater-admin.php:946
+#: includes/class-eg-forgejo-updater-admin.php:949
 msgid "Unknown error."
 msgstr "Errore sconosciuto."
 
-#: includes/class-eg-forgejo-updater-admin.php:1076
+#: includes/class-eg-forgejo-updater-admin.php:1079
 msgid "Access tokens"
 msgstr "Token di accesso"
 
-#: includes/class-eg-forgejo-updater-admin.php:1079
+#: includes/class-eg-forgejo-updater-admin.php:1082
 msgid "private repositories supported"
 msgstr "repository privati supportati"
 
-#: includes/class-eg-forgejo-updater-admin.php:1082
+#: includes/class-eg-forgejo-updater-admin.php:1085
 msgid "no token: public repositories only"
 msgstr "nessun token: solo repository pubblici"
 
 #. translators: 1: EG_FORGEJO_UPDATER_TOKENS constant name, 2: wp-config.php file name, both wrapped in code tags.
-#: includes/class-eg-forgejo-updater-admin.php:1089
+#: includes/class-eg-forgejo-updater-admin.php:1092
 msgid "No token configured. For private repositories, define %1$s in %2$s."
 msgstr ""
 "Nessun token configurato. Per i repository privati, definisci %1$s in %2$s."
 
 #. translators: 1: number of ignored entries, 2: EG_FORGEJO_UPDATER_TOKENS constant name wrapped in a code tag.
-#: includes/class-eg-forgejo-updater-admin.php:1102
+#: includes/class-eg-forgejo-updater-admin.php:1105
 msgid ""
 "%1$d entry in %2$s ignored: the key must be an https address and the token "
 "must not be empty."
@@ -599,7 +616,7 @@ msgstr[1] ""
 "token non può essere vuoto."
 
 #. translators: 1: FORGEJO_ACCESS_TOKEN, 2: EG_FORGEJO_UPDATER_TOKENS; both wrapped in code tags.
-#: includes/class-eg-forgejo-updater-admin.php:1120
+#: includes/class-eg-forgejo-updater-admin.php:1123
 msgid ""
 "%1$s is no longer read. Move the token into %2$s, then remove %1$s from wp-"
 "config.php."
@@ -608,33 +625,37 @@ msgstr ""
 "config.php."
 
 #. translators: author's website. Translate with the localized home page, if any; otherwise leave unchanged.
-#: includes/class-eg-forgejo-updater-admin.php:1149
+#: includes/class-eg-forgejo-updater-admin.php:1152
 msgid "https://emanuelegori.uno/en/"
 msgstr "https://emanuelegori.uno"
 
 #. translators: page to support the project. Translate with the localized page, if any; otherwise leave unchanged.
-#: includes/class-eg-forgejo-updater-admin.php:1151
+#: includes/class-eg-forgejo-updater-admin.php:1154
 msgid "https://emanuelegori.uno/en/donate/"
 msgstr "https://emanuelegori.uno/sostieni/"
 
 #. translators: %s: link to the developer's website.
-#: includes/class-eg-forgejo-updater-admin.php:1159
+#: includes/class-eg-forgejo-updater-admin.php:1162
 msgid "Developed with ❤️ and maintained by %s"
 msgstr "Sviluppato con ❤️ e mantenuto da %s"
 
-#: includes/class-eg-forgejo-updater-admin.php:1166
+#: includes/class-eg-forgejo-updater-admin.php:1169
 msgid "Support the project"
 msgstr "Sostieni il progetto"
 
 #. translators: %s: plugin version number.
-#: includes/class-eg-forgejo-updater-admin.php:1178
+#: includes/class-eg-forgejo-updater-admin.php:1181
 msgid "EG Forgejo Updater v%s"
 msgstr "EG Forgejo Updater v%s"
 
-#: includes/class-eg-forgejo-updater-admin.php:1180
+#: includes/class-eg-forgejo-updater-admin.php:1183
 msgid "License GPL-2.0-or-later"
 msgstr "Licenza GPL-2.0-or-later"
 
-#: includes/class-eg-forgejo-updater.php:217
+#: includes/class-eg-forgejo-updater.php:229
 msgid "No changelog available."
 msgstr "Nessun changelog disponibile."
+
+#: includes/class-eg-forgejo-updater.php:426
+msgid "The plugin folder could not be prepared. Nothing was installed."
+msgstr "Impossibile preparare la cartella del plugin. Non è stato installato nulla."

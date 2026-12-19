@@ -73,7 +73,8 @@ class EG_Forgejo_Updater_Admin {
                     $wporg         = $updater ? $updater->get_wporg_state( $plugin_file ) : [ 'state' => 'none', 'slug' => '', 'version' => '' ];
                     $is_delegated  = 'delegated' === $wporg['state'];
                     $channel       = $updater ? $updater->get_channel( $plugin_file ) : 'auto';
-                    $cached        = $is_delegated ? false : get_transient( EG_Forgejo_Updater::TRANSIENT_PREFIX . md5( $plugin_file ) );
+                    $is_insecure   = ! $is_delegated && EG_Forgejo_Updater::is_insecure_url( (string) ( $config['base_url'] ?? '' ) );
+                    $cached        = $is_delegated || $is_insecure ? false : get_transient( EG_Forgejo_Updater::TRANSIENT_PREFIX . md5( $plugin_file ) );
                     $fetch_failed  = ( is_array( $cached ) && isset( $cached['_failed'] ) );
                     $valid_cached  = ( is_array( $cached ) && ! isset( $cached['_failed'] ) && isset( $cached['version'] ) ) ? $cached : false;
                     if ( $is_delegated ) {
@@ -167,7 +168,9 @@ class EG_Forgejo_Updater_Admin {
                         <?php elseif ( 'unverified' === $wporg['state'] ): ?>
                             <span style="color:#b45309" title="<?php esc_attr_e( 'Could not reach WordPress.org to verify the contributors. Updates stay on Forgejo until the next attempt.', 'eg-forgejo-updater' ); ?>">&#9888; <?php esc_html_e( 'WordPress.org check failed', 'eg-forgejo-updater' ); ?></span><br>
                         <?php endif; ?>
-                        <?php if ( $fetch_failed ):
+                        <?php if ( $is_insecure ): ?>
+                            <span style="color:#d63638" title="<?php esc_attr_e( 'The repository address in the plugin header starts with http://. Change it to https:// to receive updates.', 'eg-forgejo-updater' ); ?>">&#9888; <?php esc_html_e( 'No updates over http://', 'eg-forgejo-updater' ); ?></span>
+                        <?php elseif ( $fetch_failed ):
                             $http_code = isset( $cached['http'] ) ? (int) $cached['http'] : 0;
                             if ( 404 === $http_code ): ?>
                                 <span style="color:#d63638" title="<?php esc_attr_e( 'Plugin main file or branch not found. Check that remote_file, branch and repository name are correct.', 'eg-forgejo-updater' ); ?>">&#9888; <?php esc_html_e( 'HTTP 404 — wrong file/branch', 'eg-forgejo-updater' ); ?></span>
@@ -617,6 +620,9 @@ class EG_Forgejo_Updater_Admin {
                 // Stessa regola dell'updater: un header che lui non sa leggere vuol dire
                 // nessun aggiornamento dopo l'installazione.
                 $target = EG_Forgejo_Updater::parse_repo_uri( $headers['forgejo_uri'] );
+                if ( $target && EG_Forgejo_Updater::is_insecure_url( $target['base_url'] ) ) {
+                    $target = null;
+                }
                 if ( ! $target ) {
                     $steps[] = [
                         'ok'     => false,
@@ -770,14 +776,10 @@ class EG_Forgejo_Updater_Admin {
         $folder = preg_match( '/^[A-Za-z0-9._-]+$/', (string) ( $data['repo'] ?? '' ) ) ? $data['repo'] : '';
         $rename = static function ( $source, $remote_source ) use ( $folder ) {
             global $wp_filesystem;
-            if ( '' === $folder || is_wp_error( $source ) || ! $wp_filesystem ) {
+            if ( ! is_string( $source ) || ! $wp_filesystem ) {
                 return $source;
             }
-            $target = trailingslashit( $remote_source ) . $folder . '/';
-            if ( untrailingslashit( $source ) !== untrailingslashit( $target ) && $wp_filesystem->move( $source, $target ) ) {
-                return $target;
-            }
-            return $source;
+            return EG_Forgejo_Updater::set_source_folder( $source, $remote_source, $folder );
         };
         add_filter( 'upgrader_source_selection', $rename, 20, 2 );
         EG_Forgejo_Updater::allow_package( $data['download_url'] );
@@ -788,7 +790,8 @@ class EG_Forgejo_Updater_Admin {
 
         remove_filter( 'upgrader_source_selection', $rename, 20 );
 
-        if ( is_wp_error( $result ) || $result === false ) {
+        // install() restituisce true solo se è andata a buon fine: un download fallito dà null.
+        if ( true !== $result ) {
             wp_safe_redirect( add_query_arg( 'eg_forgejo_updater_error', 'install', $redirect ) );
             exit;
         }
@@ -937,7 +940,7 @@ class EG_Forgejo_Updater_Admin {
                 'expired'    => __( 'Session expired. Start the installation again.', 'eg-forgejo-updater' ),
                 'install'    => sprintf(
                     /* translators: %s: wp-content/plugins/ directory path, wrapped in a code tag. */
-                    __( 'Installation failed. Check the permissions of the %s directory.', 'eg-forgejo-updater' ),
+                    __( 'Installation failed. Check that the package can be downloaded and that the %s directory is writable.', 'eg-forgejo-updater' ),
                     '<code>wp-content/plugins/</code>'
                 ),
             ];

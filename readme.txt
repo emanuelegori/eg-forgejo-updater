@@ -4,7 +4,7 @@ Tags: forgejo, gitea, updater, self-hosted, updates
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 3.3.1
+Stable tag: 3.3.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Donate link: https://emanuelegori.uno/en/donate/
@@ -75,6 +75,14 @@ Some Forgejo instances cannot generate repository archives (the archive link ret
 Every 12 hours, or immediately with "Check for updates now" on the plugin page.
 
 == Changelog ==
+
+= 3.3.2 - 2026-12-19 =
+* Security: plugins whose header uses an `http://` address no longer receive updates. Change the address to `https://`; the Status column shows which plugins are affected.
+* Fixed: `.distignore` can no longer delete files outside the plugin package, and a line such as `.*` no longer empties it.
+* Fixed: `.distignore` is applied only to plugins installed or updated from Forgejo, not to other plugins and themes.
+* Fixed: packages without a main folder are installed in the correct plugin folder.
+* Fixed: fatal error during an update when another plugin had already stopped it.
+* Fixed: the install form no longer reports success when the installation failed.
 
 = 3.3.1 - 2026-10-11 =
 * Changed: the button that hands a plugin back to WordPress.org is now labelled "Use WordPress.org".

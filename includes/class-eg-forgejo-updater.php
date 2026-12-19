@@ -122,6 +122,14 @@ class EG_Forgejo_Updater {
     }
 
     /**
+     * Indirizzo http: chi intercetta la connessione può sostituire il codice del
+     * pacchetto, quindi da lì non si leggono versioni né si scaricano file.
+     */
+    public static function is_insecure_url( string $url ): bool {
+        return 0 === stripos( trim( $url ), 'http://' );
+    }
+
+    /**
      * Restituisce il base_url per un plugin configurato.
      */
     private function get_plugin_base_url( array $config ): string {
@@ -153,6 +161,10 @@ class EG_Forgejo_Updater {
             $release = $this->get_cached_release( $plugin_file, $config );
 
             if ( ! $release ) {
+                // Un'offerta http può essere rimasta nel transient salvato da una versione precedente.
+                if ( self::is_insecure_url( (string) ( $transient->response[ $plugin_file ]->package ?? '' ) ) ) {
+                    unset( $transient->response[ $plugin_file ] );
+                }
                 continue;
             }
 
@@ -354,40 +366,95 @@ class EG_Forgejo_Updater {
     }
 
     /**
-     * Rinomina la cartella estratta dallo zipball al nome corretto del plugin.
+     * Prepara il pacchetto estratto: nome della cartella e .distignore.
+     *
+     * Riguarda solo i plugin che si aggiornano da Forgejo e l'installazione dal form
+     * "Installa plugin da Forgejo": ogni altro pacchetto (plugin, temi, traduzioni)
+     * passa intatto. Un errore già restituito da un altro plugin va lasciato com'è.
      */
     public function fix_source_folder( $source, $remote_source, $upgrader, $hook_extra ) {
         global $wp_filesystem;
 
-        if ( ! $wp_filesystem ) {
+        if ( ! $wp_filesystem || ! is_string( $source ) ) {
             return $source;
         }
 
-        // Rinomina la cartella per farla corrispondere allo slug del plugin (solo per update).
-        if ( ! empty( $hook_extra['plugin'] ) ) {
-            $plugin_file = $hook_extra['plugin'];
-            if ( isset( $this->plugins[ $plugin_file ] ) ) {
-                $plugin_slug    = dirname( $plugin_file );
-                $correct_source = trailingslashit( $remote_source ) . $plugin_slug . '/';
-                if ( $source !== $correct_source && $wp_filesystem->move( $source, $correct_source ) ) {
-                    $source = $correct_source;
-                }
+        $plugin_file = $hook_extra['plugin'] ?? '';
+
+        if ( '' !== $plugin_file ) {
+            if ( ! isset( $this->plugins[ $plugin_file ] ) || 'delegated' === $this->get_wporg_state( $plugin_file )['state'] ) {
+                return $source;
             }
+
+            $source = self::set_source_folder( $source, $remote_source, dirname( $plugin_file ) );
+
+            return is_wp_error( $source ) ? $source : $this->apply_distignore( $source );
         }
 
-        // Applica .distignore: rimuove file di sviluppo prima dell'installazione.
-        return $this->apply_distignore( $source );
+        // Installazione dal form: il pacchetto è stato autorizzato in questa stessa richiesta.
+        // La cartella la rinomina handle_install(), che conosce il nome del repo.
+        $is_install = 'plugin' === ( $hook_extra['type'] ?? '' ) && 'install' === ( $hook_extra['action'] ?? '' );
+
+        return $is_install && self::$extra_packages ? $this->apply_distignore( $source ) : $source;
+    }
+
+    /**
+     * Dà alla cartella estratta il nome richiesto. Se lo zip non ha una cartella
+     * principale ($source coincide con $remote_source) la crea e ci sposta i file.
+     *
+     * Se non riesce restituisce un errore: proseguire installerebbe il plugin in una
+     * cartella dal nome casuale, e WordPress lo disattiverebbe. Con l'errore
+     * l'aggiornamento si ferma e resta la versione installata.
+     *
+     * @return string|WP_Error Percorso della cartella con slash finale, oppure errore.
+     */
+    public static function set_source_folder( string $source, string $remote_source, string $folder ) {
+        global $wp_filesystem;
+
+        // '.' è il plugin a file singolo nella radice di wp-content/plugins.
+        if ( in_array( $folder, [ '', '.', '..' ], true ) ) {
+            return $source;
+        }
+
+        $root   = trailingslashit( $remote_source );
+        $target = $root . $folder . '/';
+
+        if ( untrailingslashit( $source ) === untrailingslashit( $target ) ) {
+            return $source;
+        }
+
+        $error = new WP_Error( 'eg_forgejo_updater_folder', __( 'The plugin folder could not be prepared. Nothing was installed.', 'eg-forgejo-updater' ) );
+
+        if ( untrailingslashit( $source ) === untrailingslashit( $remote_source ) ) {
+            // Nome provvisorio: nella radice dello zip può già esserci una voce chiamata come il plugin.
+            $temp  = $root . 'eg-forgejo-updater-' . strtolower( wp_generate_password( 12, false ) ) . '/';
+            $files = $wp_filesystem->dirlist( $remote_source );
+
+            if ( ! $files || ! $wp_filesystem->mkdir( $temp, FS_CHMOD_DIR ) ) {
+                return $error;
+            }
+            foreach ( array_keys( $files ) as $name ) {
+                if ( ! $wp_filesystem->move( $root . $name, $temp . $name ) ) {
+                    return $error;
+                }
+            }
+            $source = $temp;
+        }
+
+        return $wp_filesystem->move( $source, $target ) ? $target : $error;
     }
 
     /**
      * Legge .distignore dalla root del pacchetto estratto ed elimina i file/cartelle
      * elencati prima che WordPress completi l'installazione o l'aggiornamento.
-     * Si comporta come .gitignore: supporta pattern glob e commenti (#).
+     * Un pattern glob per riga, commenti con #. Agisce solo dentro il pacchetto:
+     * le righe con ".." e le voci "." e ".." trovate dai glob vengono ignorate.
      */
     private function apply_distignore( string $source ): string {
         global $wp_filesystem;
 
-        $distignore_path = trailingslashit( $source ) . '.distignore';
+        $base            = trailingslashit( $source );
+        $distignore_path = $base . '.distignore';
 
         if ( ! $wp_filesystem->exists( $distignore_path ) ) {
             return $source;
@@ -395,21 +462,24 @@ class EG_Forgejo_Updater {
 
         $content = $wp_filesystem->get_contents( $distignore_path );
 
-        if ( ! $content ) {
-            return $source;
-        }
+        foreach ( explode( "\n", (string) $content ) as $line ) {
+            $line = trim( $line );
 
-        $lines = array_filter(
-            array_map( 'trim', explode( "\n", $content ) ),
-            fn( string $line ) => $line !== '' && ! str_starts_with( $line, '#' )
-        );
-
-        foreach ( $lines as $pattern ) {
-            $matches = glob( trailingslashit( $source ) . $pattern );
-            if ( ! $matches ) {
+            if ( '' === $line || str_starts_with( $line, '#' ) ) {
                 continue;
             }
-            foreach ( $matches as $path ) {
+
+            // "/file", "./file" e "cartella/" indicano la stessa voce senza slash e punti.
+            $segments = array_diff( explode( '/', $line ), [ '', '.' ] );
+            if ( ! $segments || in_array( '..', $segments, true ) ) {
+                continue;
+            }
+
+            foreach ( glob( $base . implode( '/', $segments ) ) ?: [] as $path ) {
+                // ".*" trova anche "." e "..": cancellarli svuoterebbe il pacchetto o la cartella sopra.
+                if ( array_intersect( [ '.', '..' ], explode( '/', substr( $path, strlen( $base ) ) ) ) ) {
+                    continue;
+                }
                 $wp_filesystem->delete( $path, is_dir( $path ) );
             }
         }
@@ -632,6 +702,10 @@ class EG_Forgejo_Updater {
      * Recupera la release da cache (transient) o dall'API Forgejo.
      */
     private function get_cached_release( string $plugin_file, array $config ): ?array {
+        if ( self::is_insecure_url( $this->get_plugin_base_url( $config ) ) ) {
+            return null;
+        }
+
         // Memoization per la singola request — WP chiama inject_updates molte volte per pagina.
         if ( array_key_exists( $plugin_file, $this->request_cache ) ) {
             return $this->request_cache[ $plugin_file ];

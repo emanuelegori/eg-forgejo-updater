@@ -2,6 +2,21 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [3.3.2] - 2026-12-19
+
+### Security
+- **Niente aggiornamenti via `http://`**: chi intercetta la connessione poteva sostituire il codice installato. Un plugin con l'header `http://` resta in tabella con lo stato "No updates over http://", ma non si leggono versioni né si scaricano pacchetti; le offerte http rimaste nel transient vengono tolte. L'anteprima di installazione rifiuta un header `http://`.
+
+### Fixed
+- **`.distignore` usciva dal pacchetto**: `../../../plugins/altro` cancellava un altro plugin con l'aggiornamento dato per riuscito; `.*` corrispondeva anche a `.` e `..` e svuotava il pacchetto (aggiornamento fallito, versione vecchia ripristinata da WordPress). Ora le righe con `..` si ignorano e le voci `.`/`..` trovate dai glob si saltano.
+- **`.distignore` valeva per ogni pacchetto del sito**: ora solo per i plugin aggiornati da Forgejo e per il form "Installa plugin da Forgejo". Restano fuori anche i plugin gestiti ma delegati a WordPress.org e gli zip caricati a mano da "Carica plugin".
+- **Zip senza cartella principale**: lo spostamento di una cartella dentro sé stessa falliva in silenzio e il plugin finiva in una cartella dal nome casuale, disattivato. `set_source_folder()` crea la cartella e ci sposta i file; se non riesce restituisce un errore e resta la versione installata. Usata anche dal form.
+- **Errore fatale con un `WP_Error`** restituito da un altro plugin su `upgrader_source_selection`: con `bulk_upgrade()` lasciava anche `.maintenance`. L'errore ora passa intatto.
+- **Falso successo nel form**: se il download fallisce `install()` restituisce `null`, non `false`. Conta solo `true`. Messaggio di errore riscritto, non parla più solo di permessi.
+
+### Why
+- Review del codice del 19 dicembre: 15 problemi, tutti riprodotti o confermati. Questa versione corregge quelli che perdono file, rompono plugin o riguardano la sicurezza; gli altri sono per la 3.4.0.
+
 ## [3.3.1] - 2026-10-11
 
 ### Changed
