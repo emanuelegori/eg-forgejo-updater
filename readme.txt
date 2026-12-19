@@ -4,7 +4,7 @@ Tags: forgejo, gitea, updater, self-hosted, updates
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 3.4.0
+Stable tag: 3.5.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Donate link: https://emanuelegori.uno/en/donate/
@@ -33,6 +33,7 @@ Plugins with a `Forgejo Plugin URI` or `Gitea Plugin URI` header in the main PHP
 - Delete button for inactive plugins, through the standard WordPress confirmation
 - "View details" popup with description and changelog from the repository's `readme.txt`
 - Plugins also listed on WordPress.org can be handed back to WordPress.org for updates
+- Site Health test that reports what prevents updates and how to fix it
 - Cache with WordPress transients (12 hours), compatible with persistent object caches
 
 == Installation ==
@@ -78,11 +79,19 @@ Yes, over https. Write the port in the plugin header (e.g. `https://git.example.
 
 Some Forgejo instances cannot generate repository archives (the archive link returns an error). There, publish each release with the plugin ZIP attached: the updater downloads the attached ZIP and never needs the archive.
 
+= A plugin does not receive updates. Where do I look? =
+
+Open Tools > Site Health. The test "Plugins updated from Forgejo" lists the problems found (address, access token, release, folders) and what to do. The Info tab shows the status of each plugin; its copy button leaves out repository addresses.
+
 = How often are updates checked? =
 
 Every 12 hours, or immediately with "Check for updates now" on the plugin page.
 
 == Changelog ==
+
+= 3.5.0 - 2026-12-19 =
+* New: Tools > Site Health has a test for the plugins updated from Forgejo. It reports unreadable addresses, rejected access tokens, repositories not found, releases whose tag and version differ, folders WordPress cannot write to and leftovers of interrupted updates.
+* New: Site Health > Info shows the version and the status of each plugin updated from Forgejo.
 
 = 3.4.0 - 2026-12-19 =
 * New: updates from instances on ports other than 80, 443 and 8080, or with a private address.

@@ -9,6 +9,9 @@ class EG_Forgejo_Updater {
     private array $plugins;
     private array $request_cache = [];
 
+    /** Plugin con un header Forgejo/Gitea che non si riesce a leggere: [ plugin_file => nome ]. */
+    private array $unreadable = [];
+
     /**
      * Plugin gestiti che WordPress.org riconosce nel proprio controllo aggiornamenti:
      * [ plugin_file => [ 'slug' => ..., 'version' => ... ] ]. Null finché non letto.
@@ -86,6 +89,7 @@ class EG_Forgejo_Updater {
             $parsed = self::parse_repo_uri( $uri );
 
             if ( ! $parsed ) {
+                $this->unreadable[ $plugin_file ] = $plugin_data['Name'];
                 continue;
             }
 
@@ -249,7 +253,7 @@ class EG_Forgejo_Updater {
         }
     }
 
-    private function get_installed_version( string $plugin_file ): string {
+    public function get_installed_version( string $plugin_file ): string {
         return (string) ( $this->get_all_plugins()[ $plugin_file ]['Version'] ?? '' );
     }
 
@@ -827,6 +831,10 @@ class EG_Forgejo_Updater {
      */
     public function get_managed_plugins(): array {
         return $this->plugins;
+    }
+
+    public function get_unreadable_headers(): array {
+        return $this->unreadable;
     }
 
     private function get_all_plugins(): array {

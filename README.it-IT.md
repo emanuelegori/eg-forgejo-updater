@@ -21,6 +21,7 @@ eg-forgejo-updater/
     ├── class-eg-forgejo-updater-api.php    # Client API REST Forgejo e mappa dei token
     ├── class-eg-forgejo-updater.php        # Hook WordPress per rilevamento e installazione aggiornamenti
     ├── class-eg-forgejo-updater-admin.php  # Pagina di amministrazione (sottomenu Plugin)
+    ├── class-eg-forgejo-updater-health.php # Test e sezione in Salute del sito
     └── index.php                           # Protezione directory listing
 ```
 
@@ -117,6 +118,18 @@ L'ultima colonna ha un cestino per i plugin disattivati. Apre la pagina di confe
 ### Data di installazione
 
 Sotto la versione installata, la tabella mostra quando il plugin è stato installato o aggiornato l'ultima volta su questo sito, nel formato data del sito (l'ora è nel tooltip). La data è quella di modifica del file principale del plugin, quindi non costa richieste; cambia se il file viene modificato a mano, e un plugin copiato conservando le date dei file (`rsync -a`, `git clone`) mostra la data della copia d'origine.
+
+### Salute del sito
+
+Strumenti > Salute del sito ha un test, "Plugin aggiornati da Forgejo", che elenca cosa impedisce gli aggiornamenti e cosa fare:
+
+- indirizzo del repository illeggibile o che inizia con `http://`
+- token rifiutato o mancante, repository non trovato
+- release con tag e `Version:` diversi
+- cartelle dei plugin in cui WordPress non può scrivere (saltato se WordPress aggiorna via FTP o SSH)
+- copie nella cartella sbagliata, due copie dallo stesso repository, resti di aggiornamenti interrotti
+
+La scheda Informazioni mostra versione e stato di ogni plugin, errori temporanei compresi. Entrambi leggono le risposte in cache e non inviano richieste. Il testo del pulsante di copia non contiene gli indirizzi dei repository.
 
 ### Plugin presenti anche su WordPress.org
 

@@ -2,6 +2,14 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [3.5.0] - 2026-12-19
+
+### Added
+- **Salute del sito** (`class-eg-forgejo-updater-health.php`): test diretto "Plugins updated from Forgejo" e sezione in Informazioni. Nati da `repotest` 1.0.5. Sola lettura e nessuna richiesta: usa le risposte in cache.
+- Il test segnala solo ciò su cui si può agire: header illeggibile o `http://`, token rifiutato, 404, tag diverso da `Version:`, cartella dal nome casuale, due copie dallo stesso repo, cartelle non scrivibili, backup o `.maintenance` rimasti, voci non valide nella mappa dei token. Rete, 429 e 5xx stanno solo in Informazioni: passano da soli.
+- **Cartelle non scrivibili** invece del proprietario (come fa `repotest`): è la causa degli aggiornamenti falliti a luglio e agosto (`.git` e sottocartelle di un altro utente) e non dà falsi allarmi con permessi di gruppo. Con FTP/SSH il controllo si salta.
+- Il testo da copiare non contiene gli indirizzi dei repository; le istanze con token sono un campo privato.
+
 ## [3.4.0] - 2026-12-19
 
 ### Added

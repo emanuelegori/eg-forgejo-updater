@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: EG Forgejo Updater 3.4.0\n"
+"Project-Id-Version: EG Forgejo Updater 3.5.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/eg-forgejo-updater\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-19T17:56:22+00:00\n"
+"POT-Creation-Date: 2026-12-19T18:58:37+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.10.0\n"
 "X-Domain: eg-forgejo-updater\n"
@@ -40,15 +40,15 @@ msgid "https://emanuelegori.uno"
 msgstr ""
 
 #. translators: documentation page of the plugin. Translate with the localized page, if any; otherwise leave unchanged.
-#: eg-forgejo-updater.php:32
+#: eg-forgejo-updater.php:33
 msgid "https://emanuelegori.uno/en/plugins/eg-forgejo-updater/"
 msgstr ""
 
-#: eg-forgejo-updater.php:37
+#: eg-forgejo-updater.php:38
 msgid "Settings"
 msgstr ""
 
-#: eg-forgejo-updater.php:38
+#: eg-forgejo-updater.php:39
 #: includes/class-eg-forgejo-updater-admin.php:1176
 msgid "Documentation"
 msgstr ""
@@ -137,10 +137,12 @@ msgid "WordPress.org check failed"
 msgstr ""
 
 #: includes/class-eg-forgejo-updater-admin.php:175
+#: includes/class-eg-forgejo-updater-health.php:138
 msgid "The repository address in the plugin header starts with http://. Change it to https:// to receive updates."
 msgstr ""
 
 #: includes/class-eg-forgejo-updater-admin.php:175
+#: includes/class-eg-forgejo-updater-health.php:222
 msgid "No updates over http://"
 msgstr ""
 
@@ -175,6 +177,7 @@ msgid "Network error (timeout or DNS). Check connectivity to the Forgejo server.
 msgstr ""
 
 #: includes/class-eg-forgejo-updater-admin.php:191
+#: includes/class-eg-forgejo-updater-health.php:230
 msgid "Network error"
 msgstr ""
 
@@ -184,15 +187,18 @@ msgstr ""
 
 #. translators: %d: HTTP status code.
 #: includes/class-eg-forgejo-updater-admin.php:195
+#: includes/class-eg-forgejo-updater-health.php:229
 msgid "HTTP %d"
 msgstr ""
 
 #. translators: 1: version in the release tag, 2: version in the plugin file.
 #: includes/class-eg-forgejo-updater-admin.php:200
+#: includes/class-eg-forgejo-updater-health.php:161
 msgid "The release tag says %1$s, the plugin file says %2$s. Publish a release whose tag matches the Version header."
 msgstr ""
 
 #: includes/class-eg-forgejo-updater-admin.php:202
+#: includes/class-eg-forgejo-updater-health.php:232
 msgid "Tag and version differ"
 msgstr ""
 
@@ -201,6 +207,7 @@ msgid "Update"
 msgstr ""
 
 #: includes/class-eg-forgejo-updater-admin.php:206
+#: includes/class-eg-forgejo-updater-health.php:240
 msgid "Up to date"
 msgstr ""
 
@@ -287,6 +294,7 @@ msgid "Name"
 msgstr ""
 
 #: includes/class-eg-forgejo-updater-admin.php:342
+#: includes/class-eg-forgejo-updater-health.php:175
 msgid "Version"
 msgstr ""
 
@@ -557,10 +565,115 @@ msgstr ""
 msgid "License GPL-2.0-or-later"
 msgstr ""
 
-#: includes/class-eg-forgejo-updater.php:285
+#: includes/class-eg-forgejo-updater-health.php:27
+msgid "Plugins updated from Forgejo"
+msgstr ""
+
+#: includes/class-eg-forgejo-updater-health.php:37
+msgid "Plugins updated from Forgejo have no problems"
+msgstr ""
+
+#: includes/class-eg-forgejo-updater-health.php:40
+msgid "Plugins"
+msgstr ""
+
+#: includes/class-eg-forgejo-updater-health.php:43
+msgid "Repository addresses, access tokens, releases and folders are fine."
+msgstr ""
+
+#: includes/class-eg-forgejo-updater-health.php:47
+msgid "Open EG Forgejo Updater"
+msgstr ""
+
+#: includes/class-eg-forgejo-updater-health.php:57
+msgid "Some plugins updated from Forgejo need attention"
+msgstr ""
+
+#: includes/class-eg-forgejo-updater-health.php:59
+msgid "These problems prevent updates or may make the next one fail."
+msgstr ""
+
+#: includes/class-eg-forgejo-updater-health.php:74
+msgid "The repository address in the plugin header cannot be read. Write it in full: https://git.example.com/owner/repo"
+msgstr ""
+
+#. translators: %s: plugin folder name.
+#: includes/class-eg-forgejo-updater-health.php:84
+msgid "An update installed this copy in the wrong folder (%s). Delete it and install the plugin again."
+msgstr ""
+
+#. translators: %s: folder path inside wp-content/plugins.
+#: includes/class-eg-forgejo-updater-health.php:91
+msgid "WordPress cannot write to the folder %s, so an update would fail. Check the owner and the permissions."
+msgstr ""
+
+#. translators: %s: folder path.
+#: includes/class-eg-forgejo-updater-health.php:95
+msgid "An interrupted update left a backup copy in %s. Check that the plugin works, then delete the copy."
+msgstr ""
+
+#. translators: %s: comma-separated list of plugin files.
+#: includes/class-eg-forgejo-updater-health.php:114
+msgid "More than one copy is updated from the same repository: %s. Keep only one."
+msgstr ""
+
+#: includes/class-eg-forgejo-updater-health.php:121
+msgid "An interrupted update left the .maintenance file in the WordPress folder. Delete it."
+msgstr ""
+
+#. translators: %s: PHP constant name.
+#: includes/class-eg-forgejo-updater-health.php:126
+msgid "Some entries of %s in wp-config.php are not valid and are ignored."
+msgstr ""
+
+#. translators: 1: HTTP status code, 2: PHP constant name.
+#: includes/class-eg-forgejo-updater-health.php:150
+msgid "Access token rejected (HTTP %1$d). Create a new one and update %2$s in wp-config.php."
+msgstr ""
+
+#. translators: 1: HTTP status code, 2: PHP constant name.
+#: includes/class-eg-forgejo-updater-health.php:152
+msgid "The instance asks for an access token (HTTP %1$d). Add one to %2$s in wp-config.php."
+msgstr ""
+
+#: includes/class-eg-forgejo-updater-health.php:155
+msgid "Repository or main file not found (HTTP 404). Check the address in the plugin header. A private repository needs an access token that can read it."
+msgstr ""
+
+#: includes/class-eg-forgejo-updater-health.php:179
+msgid "Instances with an access token"
+msgstr ""
+
+#: includes/class-eg-forgejo-updater-health.php:180
+msgid "None"
+msgstr ""
+
+#: includes/class-eg-forgejo-updater-health.php:197
+msgid "Repository address not readable"
+msgstr ""
+
+#: includes/class-eg-forgejo-updater-health.php:204
+msgid "Plugins updated from Forgejo, from the last check."
+msgstr ""
+
+#: includes/class-eg-forgejo-updater-health.php:224
+msgid "Not checked yet"
+msgstr ""
+
+#. translators: %s: plugin version.
+#: includes/class-eg-forgejo-updater-health.php:235
+msgid "Update available: %s"
+msgstr ""
+
+#. translators: %s: plugin version.
+#: includes/class-eg-forgejo-updater-health.php:238
+msgid "Newer than the latest release (%s)"
+msgstr ""
+
+#: includes/class-eg-forgejo-updater.php:289
 msgid "No changelog available."
 msgstr ""
 
-#: includes/class-eg-forgejo-updater.php:506
+#: includes/class-eg-forgejo-updater.php:510
 msgid "The plugin folder could not be prepared. Nothing was installed."
 msgstr ""
