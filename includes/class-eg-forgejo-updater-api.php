@@ -5,6 +5,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EG_Forgejo_Updater_API {
 
+    const DOWN_PREFIX  = 'eg_forgejo_updater_down_';
+    const DOWN_TTL     = 300; // 5 minuti senza altre richieste a un'istanza che non risponde
+    const READ_TIMEOUT = 5;   // secondi, per le richieste fatte durante il caricamento delle pagine
+
     /**
      * Mappa istanza → token, letta da EG_FORGEJO_UPDATER_TOKENS in wp-config.php.
      * Chiavi normalizzate in "https://host[:porta]". Null finché non letta.
@@ -105,8 +109,14 @@ class EG_Forgejo_Updater_API {
      *    sul branch e zip del branch, come fino alla 2.12.0.
      *
      * La chiave 'source' ('release' | 'branch') dice quale dei due ha risposto.
+     * 'file_version' c'è solo se il file nella release ha una versione diversa dal tag:
+     * WordPress riproporrebbe quell'aggiornamento all'infinito.
+     * 'incomplete' c'è solo se un errore temporaneo ha impedito di leggere uno dei file.
+     *
+     * @param string $branch    Branch primario dell'header, '' per quello predefinito del repo.
+     * @param string $installed Versione installata: se coincide col tag, il file non serve leggerlo.
      */
-    public function get_latest_version( string $base_url, string $owner, string $repo, string $branch, string $remote_file ): ?array {
+    public function get_latest_version( string $base_url, string $owner, string $repo, string $branch, string $remote_file, string $installed = '' ): ?array {
         if ( empty( $base_url ) ) {
             return null;
         }
@@ -119,14 +129,33 @@ class EG_Forgejo_Updater_API {
         }
 
         if ( null === $release ) {
+            if ( '' === $branch ) {
+                $branch = $this->get_default_branch( $base_url, $owner, $repo );
+                if ( null === $branch ) {
+                    return null;
+                }
+            }
+
             $result = $this->get_version_from_branch( $base_url, $owner, $repo, $branch, $remote_file );
 
             return $result ? array_merge( $result, [ 'source' => 'branch' ] ) : null;
         }
 
+        $extra = [];
+        if ( '' === $installed || 0 !== version_compare( $release['version'], $installed ) ) {
+            $content = $this->api_get_raw( $this->raw_url( $base_url, $owner, $repo, $remote_file, $release['tag'] ) );
+            $version = $content ? $this->parse_version_header( $content ) : null;
+
+            if ( $version && 0 !== version_compare( $version, $release['version'] ) ) {
+                $extra['file_version'] = $version;
+            } elseif ( null === $content && $this->is_temporary_error() ) {
+                $extra['incomplete'] = true;
+            }
+        }
+
         $readme = $this->get_readme( $base_url, $owner, $repo, $release['tag'] );
 
-        return array_merge( $readme, [
+        return array_merge( $readme, $extra, [
             'version'      => $release['version'],
             'download_url' => $release['download_url'],
             'details_url'  => "{$base_url}/{$owner}/{$repo}",
@@ -180,12 +209,46 @@ class EG_Forgejo_Updater_API {
     }
 
     /**
+     * Branch predefinito del repo, o null se non si riesce a leggerlo
+     * (il motivo resta in last_status_code).
+     */
+    private function get_default_branch( string $base_url, string $owner, string $repo ): ?string {
+        $body = $this->api_get_raw( "{$base_url}/api/v1/repos/{$owner}/{$repo}", 'application/json' );
+        if ( null === $body ) {
+            return null;
+        }
+
+        $data   = json_decode( $body, true );
+        $branch = is_array( $data ) && is_string( $data['default_branch'] ?? null ) ? $data['default_branch'] : '';
+
+        return self::is_valid_branch( $branch ) ? $branch : 'main';
+    }
+
+    /**
+     * Nome di branch ammesso: finisce in un URL, quindi niente path traversal (../)
+     * né caratteri fuori da quelli consueti.
+     */
+    public static function is_valid_branch( string $branch ): bool {
+        return 1 === preg_match( '/^[A-Za-z0-9._\-]+(?:\/[A-Za-z0-9._\-]+)*$/', $branch ) && ! str_contains( $branch, '..' );
+    }
+
+    private function raw_url( string $base_url, string $owner, string $repo, string $file, string $ref ): string {
+        return "{$base_url}/api/v1/repos/{$owner}/{$repo}/raw/" . rawurlencode( $file ) . '?ref=' . rawurlencode( $ref );
+    }
+
+    /**
+     * L'ultima richiesta è fallita per un motivo che può passare da solo (rete, 429, 5xx)?
+     */
+    private function is_temporary_error(): bool {
+        return 0 === $this->last_status_code || 429 === $this->last_status_code || $this->last_status_code >= 500;
+    }
+
+    /**
      * Legge il file PHP principale dal branch e ne estrae la versione.
      * Questo e il metodo usato da Git Updater per determinare la versione remota.
      */
     private function get_version_from_branch( string $base_url, string $owner, string $repo, string $branch, string $remote_file ): ?array {
-        $url      = "{$base_url}/api/v1/repos/{$owner}/{$repo}/raw/{$remote_file}?ref={$branch}";
-        $response = $this->api_get_raw( $url );
+        $response = $this->api_get_raw( $this->raw_url( $base_url, $owner, $repo, $remote_file, $branch ) );
 
         if ( ! $response ) {
             return null;
@@ -217,7 +280,8 @@ class EG_Forgejo_Updater_API {
         $header_area = substr( $content, 0, 8192 );
 
         if ( preg_match( '/^[\s*]*Version:\s*(.+)$/mi', $header_area, $m ) ) {
-            $version = trim( $m[1] );
+            // Come get_file_data(): toglie anche la chiusura del commento sulla stessa riga.
+            $version = trim( (string) preg_replace( '/\s*(?:\*\/|\?>).*/', '', $m[1] ) );
             return $version !== '' ? $version : null;
         }
 
@@ -229,11 +293,11 @@ class EG_Forgejo_Updater_API {
      * Formato standard WordPress: https://developer.wordpress.org/plugins/wordpress-org/how-your-readme-txt-works/
      */
     private function get_readme( string $base_url, string $owner, string $repo, string $ref ): array {
-        $url     = "{$base_url}/api/v1/repos/{$owner}/{$repo}/raw/readme.txt?ref=" . rawurlencode( $ref );
-        $content = $this->api_get_raw( $url );
+        $content = $this->api_get_raw( $this->raw_url( $base_url, $owner, $repo, 'readme.txt', $ref ) );
 
         if ( ! $content ) {
-            return [];
+            // Un readme.txt che non c'è (404) è una risposta valida, un errore temporaneo no.
+            return null === $content && $this->is_temporary_error() ? [ 'incomplete' => true ] : [];
         }
 
         return $this->parse_readme( $content );
@@ -438,27 +502,32 @@ class EG_Forgejo_Updater_API {
      * 401/403 token rifiutato) si ferma al primo tentativo: sono errori di
      * configurazione, non rumore di rete.
      *
+     * Se l'istanza non risponde (timeout, DNS) non si ritenta, e per 5 minuti non le si
+     * fanno altre richieste: ognuna terrebbe ferma la pagina fino al timeout.
+     *
      * `$this->last_status_code` viene aggiornato con il codice dell'ultimo
      * tentativo, così il chiamante può distinguere 404 da 5xx via
      * `get_last_status_code()` anche quando questa funzione ritorna null.
      */
     private function api_get_raw( string $url, string $accept = 'text/plain' ): ?string {
-        $args            = self::request_args( $url, $accept );
+        $args            = [ 'timeout' => self::READ_TIMEOUT ] + self::request_args( $url, $accept );
+        $down_key        = self::down_key( $url );
         $max_attempts    = 3;
         $backoff_base_us = 250000; // 250 ms × $attempt → 250 / 500 ms tra tentativi
 
         $this->last_status_code = 0;
+
+        if ( get_transient( $down_key ) ) {
+            return null;
+        }
 
         for ( $attempt = 1; $attempt <= $max_attempts; $attempt++ ) {
             $response = wp_remote_get( $url, $args );
 
             if ( is_wp_error( $response ) ) {
                 $this->last_status_code = 0;
-                $this->log_debug( "[EG Forgejo Updater] Network error (attempt {$attempt}/{$max_attempts}): " . $response->get_error_message() . " ({$url})" );
-                if ( $attempt < $max_attempts ) {
-                    usleep( $backoff_base_us * $attempt );
-                    continue;
-                }
+                $this->log_debug( '[EG Forgejo Updater] Network error: ' . $response->get_error_message() . " ({$url})" );
+                set_transient( $down_key, 1, self::DOWN_TTL );
                 return null;
             }
 
@@ -482,6 +551,18 @@ class EG_Forgejo_Updater_API {
         }
 
         return null;
+    }
+
+    private static function down_key( string $url ): string {
+        $parts = wp_parse_url( $url );
+        return self::DOWN_PREFIX . md5( strtolower( ( $parts['host'] ?? '' ) . ':' . ( $parts['port'] ?? '' ) ) );
+    }
+
+    /**
+     * Dimentica che un'istanza non rispondeva: per i controlli chiesti dall'utente.
+     */
+    public static function clear_down( string $base_url ): void {
+        delete_transient( self::down_key( $base_url ) );
     }
 
     /**

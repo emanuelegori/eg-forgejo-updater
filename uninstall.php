@@ -19,3 +19,8 @@ foreach ( array_keys( get_plugins() ) as $eg_forgejo_updater_file ) {
 delete_option( 'eg_forgejo_updater_plugins' );
 delete_option( 'eg_forgejo_updater_channels' );
 delete_option( 'eg_forgejo_updater_version' );
+
+// Istanze che non rispondevano (durano 5 minuti, il nome dipende dall'host).
+global $wpdb;
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- disinstallazione, nessuna API per cancellare i transient per prefisso
+$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( '_transient_eg_forgejo_updater_down_' ) . '%', $wpdb->esc_like( '_transient_timeout_eg_forgejo_updater_down_' ) . '%' ) );

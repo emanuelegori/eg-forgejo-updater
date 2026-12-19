@@ -2,6 +2,28 @@
 
 Tutte le modifiche rilevanti al plugin EG Forgejo Updater sono documentate in questo file.
 
+## [3.4.0] - 2026-12-19
+
+### Added
+- **Porte non standard e IP privati**: WordPress scarica i pacchetti con `wp_safe_remote_get()`, che li rifiuta; l'aggiornamento compariva ma il download falliva sempre. I filtri `http_request_host_is_external` e `http_allowed_safe_ports` li ammettono solo per l'indirizzo esatto del pacchetto di un plugin gestito. Il form continua a rifiutare gli IP privati; i redirect li ricontrolla WordPress.
+- **Branch predefinito del repo** per i plugin senza release e senza `Primary Branch` (prima sempre `main`, quindi 404).
+- **`.git` finale** nell'header ignorato.
+
+### Changed
+- **Tag diverso da `Version:`**: l'aggiornamento non viene proposto (prima si ripresentava all'infinito) e lo Stato dice "Tag and version differ". Il file della release si legge solo se il tag è diverso dalla versione installata: con tutto aggiornato le richieste restano due per plugin, sotto il limite di NPM.
+
+### Fixed
+- **Istanza che non risponde**: circa 31 secondi per plugin (3 tentativi da 10). Ora un tentativo da 5 secondi, poi nessuna richiesta a quell'istanza per 5 minuti (transient `eg_forgejo_updater_down_*`). "Controlla aggiornamenti ora" e il form ripartono subito. I 5xx si ritentano come prima.
+- **Link degli aggiornamenti automatici** assente nei plugin già aggiornati: mancava la voce in `no_update`. C'è anche quando Forgejo è in errore.
+- **Plugin eliminati** ancora in `response` fino al controllo successivo.
+- **Plugin assente da `checked`**: la versione installata si legge dal file, non vale più `0.0.0` (aggiornamento fantasma).
+- **Errore temporaneo sul `readme.txt`**: dati incompleti in cache 5 minuti invece di 12 ore.
+- `Version:` con la chiusura del commento sulla stessa riga.
+
+### Why
+- Seconda parte della review del 19 dicembre. Resta il workflow di release (upload dello zip non controllato), in 8 repo.
+- `Tested up to: 7.2`: 3.3.2 provata sullo stage con WordPress 7.2.
+
 ## [3.3.2] - 2026-12-19
 
 ### Security

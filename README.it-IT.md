@@ -142,16 +142,18 @@ WordPress scheduler (ogni 12h) o azione manuale
         └── Per ogni plugin con header Forgejo/Gitea Plugin URI:
               └── get_transient(eg_forgejo_updater_release_{md5(plugin_file)})
                     ├── Cache presente → usa dato cached
-                    └── Cache assente  → chiama API Forgejo (2 chiamate)
+                    └── Cache assente  → chiama API Forgejo (2-3 chiamate)
                           └── GET /api/v1/repos/{owner}/{repo}/releases/latest
                                 ├── Release trovata → versione da tag_name, pacchetto = primo .zip allegato
+                                │     ├── Tag ≠ versione installata → GET …/raw/{file}.php?ref={tag} → confronta "Version:" col tag
                                 │     └── GET …/raw/readme.txt?ref={tag}
                                 ├── HTTP 404 (nessuna release) → ripiego sul branch primario
+                                │     ├── Senza header Primary Branch → GET /api/v1/repos/{owner}/{repo} → branch predefinito
                                 │     ├── GET …/raw/{file}.php?ref={branch} → parsa "Version:"
                                 │     └── GET …/raw/readme.txt?ref={branch}
                                 └── Altro errore (401/403, 5xx, rete) → nessun ripiego, compare in Stato
                                       ├── Versione remota > installata → inietta in $transient->response
-                                      └── Versione uguale o inferiore  → rimuove da $transient->response
+                                      └── Versione uguale o inferiore, o tag ≠ "Version:" → $transient->no_update
 ```
 
 ### Frequenza controllo
@@ -162,9 +164,13 @@ La cache dei dati di versione e salvata come WordPress transient con TTL di **12
 - Andando in Dashboard > Aggiornamenti e cliccando "Controlla di nuovo" si forza un controllo immediato
 - Il pulsante "Controlla aggiornamenti ora" nella pagina del plugin svuota esplicitamente tutti i transient
 
+Se un'istanza non risponde entro 5 secondi, non viene più contattata per 5 minuti. Gli errori temporanei restano in cache 5 minuti invece di 12 ore.
+
 ### Confronto versioni
 
 WordPress utilizza internamente `version_compare()` (PHP nativo). La versione remota è il tag dell'ultima release senza la `v` iniziale (`v2.13.0` → `2.13.0`). Solo per i repo senza release viene letta dall'header `Version:` del file PHP principale sul branch primario.
+
+Il tag e l'header `Version:` devono coincidere. Se sono diversi WordPress riproporrebbe lo stesso aggiornamento all'infinito: il plugin non lo propone e la colonna Stato mostra "Tag e versione diversi".
 
 ---
 

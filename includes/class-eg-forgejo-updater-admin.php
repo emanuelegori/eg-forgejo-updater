@@ -82,7 +82,8 @@ class EG_Forgejo_Updater_Admin {
                     } else {
                         $remote_ver = $valid_cached ? $valid_cached['version'] : '—';
                     }
-                    $has_update    = '—' !== $remote_ver && version_compare( $remote_ver, $installed_ver, '>' );
+                    $file_ver      = $valid_cached ? (string) ( $valid_cached['file_version'] ?? '' ) : '';
+                    $has_update    = '—' !== $remote_ver && '' === $file_ver && version_compare( $remote_ver, $installed_ver, '>' );
                     $plugin_base   = (string) ( $config['base_url'] ?? '' );
                     $repo_url      = $plugin_base . '/' . $config['owner'] . '/' . $config['repo'];
                     $is_auto       = ( $config['source'] ?? '' ) === 'auto';
@@ -115,6 +116,8 @@ class EG_Forgejo_Updater_Admin {
                     <td>
                         <?php if ( $has_update ): ?>
                             <span style="color:#d63638;font-weight:600"><?php echo esc_html( $remote_ver ); ?> &#9650;</span>
+                        <?php elseif ( '' !== $file_ver ): ?>
+                            <span style="color:#b45309"><?php echo esc_html( $remote_ver ); ?> &#9888;</span>
                         <?php elseif ( $remote_ver !== '—' ): ?>
                             <span style="color:#008a20"><?php echo esc_html( $remote_ver ); ?> &#10003;</span>
                         <?php else: ?>
@@ -192,7 +195,12 @@ class EG_Forgejo_Updater_Admin {
                                     printf( esc_html__( 'HTTP %d', 'eg-forgejo-updater' ), (int) $http_code );
                                 ?></span>
                             <?php endif;
-                        elseif ( $has_update ): ?>
+                        elseif ( '' !== $file_ver ):
+                            /* translators: 1: version in the release tag, 2: version in the plugin file. */
+                            $mismatch = sprintf( __( 'The release tag says %1$s, the plugin file says %2$s. Publish a release whose tag matches the Version header.', 'eg-forgejo-updater' ), $remote_ver, $file_ver );
+                            ?>
+                            <span style="color:#b45309" title="<?php echo esc_attr( $mismatch ); ?>">&#9888; <?php esc_html_e( 'Tag and version differ', 'eg-forgejo-updater' ); ?></span>
+                        <?php elseif ( $has_update ): ?>
                             <a href="<?php echo esc_url( $update_url ); ?>" class="button button-primary button-small"><?php esc_html_e( 'Update', 'eg-forgejo-updater' ); ?></a>
                         <?php elseif ( '—' !== $remote_ver ): ?>
                             <span style="color:#008a20">&#10003; <?php esc_html_e( 'Up to date', 'eg-forgejo-updater' ); ?></span>
@@ -672,6 +680,7 @@ class EG_Forgejo_Updater_Admin {
         if ( $all_ok && $content ) {
             $branch      = ! empty( $headers['primary_branch'] ) ? $this->sanitize_branch( $headers['primary_branch'] ) : $default_branch;
             $api         = new EG_Forgejo_Updater_API();
+            EG_Forgejo_Updater_API::clear_down( $base_url );
             $release     = $api->get_latest_release( $base_url, $owner, $repo );
             $label_pkg   = __( 'Package', 'eg-forgejo-updater' );
 

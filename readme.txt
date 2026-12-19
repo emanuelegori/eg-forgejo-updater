@@ -2,9 +2,9 @@
 Contributors: emanuelegori
 Tags: forgejo, gitea, updater, self-hosted, updates
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 3.3.2
+Stable tag: 3.4.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Donate link: https://emanuelegori.uno/en/donate/
@@ -64,7 +64,15 @@ The main PHP file must be named like the repository (e.g. `my-plugin/my-plugin.p
 
 = Do I need to create releases on Forgejo for every version? =
 
-Recommended. With releases, sites install the latest one: the version comes from its tag and the package is the first ZIP attached to it, or the tag archive if none is attached. Without releases, the version is read from the main PHP file on the primary branch and the package is the branch archive.
+Recommended. With releases, sites install the latest one: the version comes from its tag and the package is the first ZIP attached to it, or the tag archive if none is attached. Without releases, the version is read from the main PHP file on the primary branch and the package is the branch archive. The primary branch is the one in the `Primary Branch` header, or the default branch of the repository.
+
+= The Status column says "Tag and version differ". What should I do? =
+
+The tag of the latest release and the `Version` header in the plugin file are different, so WordPress would offer the same update again and again. Publish a new release with the same number in both.
+
+= Can the Forgejo instance use another port or a private address? =
+
+Yes, over https. Write the port in the plugin header (e.g. `https://git.example.com:8443/owner/my-plugin`). Plugins on an instance with a private address are updated, but cannot be installed with the form.
 
 = An update fails while downloading the package. Why? =
 
@@ -75,6 +83,17 @@ Some Forgejo instances cannot generate repository archives (the archive link ret
 Every 12 hours, or immediately with "Check for updates now" on the plugin page.
 
 == Changelog ==
+
+= 3.4.0 - 2026-12-19 =
+* New: updates from instances on ports other than 80, 443 and 8080, or with a private address.
+* New: repositories without releases use their default branch when the plugin has no `Primary Branch` header.
+* New: plugin headers with an address ending in `.git` are accepted.
+* Changed: an update is no longer offered when the release tag and the `Version` header differ. The Status column shows "Tag and version differ".
+* Fixed: admin pages no longer wait for a long time when an instance does not respond.
+* Fixed: the link to enable automatic updates is shown also for plugins that are up to date.
+* Fixed: no more updates offered for deleted plugins.
+* Fixed: compatibility data missing for 12 hours after a temporary error.
+* Tested with WordPress 7.2.
 
 = 3.3.2 - 2026-12-19 =
 * Security: plugins whose header uses an `http://` address no longer receive updates. Change the address to `https://`; the Status column shows which plugins are affected.
@@ -133,7 +152,7 @@ This is not a service hosted by the plugin author. Forgejo (https://forgejo.org/
 
 = When the service is contacted =
 
-- Every 12 hours, when WordPress runs the native update check cycle, for each managed plugin: `GET /api/v1/repos/{owner}/{repo}/releases/latest` and the `readme.txt` of that release. For a repository without releases: the main PHP file and the `readme.txt` of the primary branch.
+- Every 12 hours, when WordPress runs the native update check cycle, for each managed plugin: `GET /api/v1/repos/{owner}/{repo}/releases/latest` and the `readme.txt` of that release; also its main PHP file, when the release is not the installed version. For a repository without releases: the repository details (default branch), the main PHP file and the `readme.txt` of the primary branch.
 - When the user clicks "Check for updates now" on the plugin's admin page.
 - When the user clicks "Check and continue" after pasting a repository URL into the "Install plugin from Forgejo" form: `/api/v1/version`, `/api/v1/repos/{owner}/{repo}`, the main PHP file and `/api/v1/repos/{owner}/{repo}/releases/latest`.
 - When an update or installation is applied: download of the ZIP attached to the release, or of the archive `{instance}/{owner}/{repo}/archive/{tag or branch}.zip`.

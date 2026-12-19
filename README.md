@@ -144,16 +144,18 @@ WordPress scheduler (every 12h) or manual action
         └── For each plugin with a Forgejo/Gitea Plugin URI header:
               └── get_transient(eg_forgejo_updater_release_{md5(plugin_file)})
                     ├── Cache hit  → use cached data
-                    └── Cache miss → call Forgejo API (2 calls)
+                    └── Cache miss → call Forgejo API (2-3 calls)
                           └── GET /api/v1/repos/{owner}/{repo}/releases/latest
                                 ├── Release found → version from tag_name, package = first attached .zip
+                                │     ├── Tag ≠ installed version → GET …/raw/{file}.php?ref={tag} → compare "Version:" with the tag
                                 │     └── GET …/raw/readme.txt?ref={tag}
                                 ├── HTTP 404 (no releases) → fallback to the primary branch
+                                │     ├── No Primary Branch header → GET /api/v1/repos/{owner}/{repo} → default branch
                                 │     ├── GET …/raw/{file}.php?ref={branch} → parse "Version:"
                                 │     └── GET …/raw/readme.txt?ref={branch}
                                 └── Other error (401/403, 5xx, network) → no fallback, shown in Status
                                       ├── Remote version > installed → inject into $transient->response
-                                      └── Equal or lower version       → remove from $transient->response
+                                      └── Equal or lower version, or tag ≠ "Version:" → $transient->no_update
 ```
 
 ### Check frequency
@@ -164,9 +166,13 @@ The version-data cache is saved as a WordPress transient with a TTL of **12 hour
 - Going to Dashboard > Updates and clicking "Check again" forces an immediate check
 - The "Check for updates now" button on the plugin page explicitly flushes all transients
 
+If an instance does not respond within 5 seconds, it is not contacted again for 5 minutes. Temporary errors are cached for 5 minutes instead of 12 hours.
+
 ### Version comparison
 
 WordPress internally uses `version_compare()` (PHP native). The remote version is the tag of the latest release without the leading `v` (`v2.13.0` → `2.13.0`). Only for repositories without releases is it read from the `Version:` header of the main PHP file on the primary branch.
+
+The tag and the `Version:` header must match. If they differ, WordPress would offer the same update forever: the plugin does not offer it and the Status column shows "Tag and version differ".
 
 ---
 

@@ -32,6 +32,8 @@ class EG_Forgejo_Updater {
         add_filter( 'all_plugins',                    [ $this, 'inject_slugs' ] );
         add_filter( 'plugin_row_meta',                [ $this, 'plugin_row_meta' ], 10, 2 );
         add_filter( 'http_request_args',              [ $this, 'add_auth_header' ], 10, 2 );
+        add_filter( 'http_request_host_is_external',  [ $this, 'allow_package_host' ], 10, 3 );
+        add_filter( 'http_allowed_safe_ports',        [ $this, 'allow_package_port' ], 10, 3 );
         add_filter( 'upgrader_source_selection',      [ $this, 'fix_source_folder' ], 10, 4 );
         add_action( 'upgrader_process_complete',      [ $this, 'clear_cache' ], 10, 2 );
     }
@@ -91,7 +93,7 @@ class EG_Forgejo_Updater {
                 'owner'       => $parsed['owner'],
                 'repo'        => $parsed['repo'],
                 'base_url'    => $parsed['base_url'],
-                'branch'      => $this->sanitize_branch( $extra['primary_branch'] ?? '' ),
+                'branch'      => EG_Forgejo_Updater_API::is_valid_branch( $extra['primary_branch'] ) ? $extra['primary_branch'] : '',
                 'remote_file' => basename( $plugin_file ),
                 'name'        => $plugin_data['Name'],
                 'source'      => 'auto',
@@ -104,10 +106,11 @@ class EG_Forgejo_Updater {
     /**
      * Parsa un URI di repo Forgejo/Gitea nella forma https://git.esempio.com/owner/repo.
      * Il formato breve owner/repo non è più accettato dalla 3.0.0: l'istanza
-     * va sempre scritta nell'header.
+     * va sempre scritta nell'header. Il .git finale degli indirizzi di clonazione
+     * non fa parte del nome del repo.
      */
     public static function parse_repo_uri( string $uri ): ?array {
-        $uri = trim( $uri, '/' );
+        $uri = preg_replace( '/\.git$/i', '', trim( $uri, " \t/" ) );
 
         // URI completo: https://git.esempio.com/owner/repo
         if ( preg_match( '#^(https?://[^/]+)/([a-zA-Z0-9._-]+)/([a-zA-Z0-9._-]+)$#', $uri, $m ) ) {
@@ -146,7 +149,22 @@ class EG_Forgejo_Updater {
 
         $this->wporg_listed = $this->extract_wporg_listed( $transient );
 
+        $transient->response  = (array) ( $transient->response ?? [] );
+        $transient->no_update = (array) ( $transient->no_update ?? [] );
+
+        // Voci nostre salvate da WordPress nel transient, di plugin che nel frattempo non ci sono più.
+        foreach ( $transient->response as $plugin_file => $item ) {
+            if ( $this->is_own_entry( $item ) && ! file_exists( WP_PLUGIN_DIR . '/' . $plugin_file ) ) {
+                unset( $transient->response[ $plugin_file ] );
+            }
+        }
+
         foreach ( $this->plugins as $plugin_file => $config ) {
+            // Eliminato in questa stessa richiesta, o registrato a mano e non installato.
+            if ( ! file_exists( WP_PLUGIN_DIR . '/' . $plugin_file ) ) {
+                continue;
+            }
+
             // Plugin della directory: aggiornamenti e pacchetto restano quelli di WordPress.org.
             if ( 'delegated' === $this->get_wporg_state( $plugin_file )['state'] ) {
                 continue;
@@ -158,27 +176,27 @@ class EG_Forgejo_Updater {
                 unset( $transient->response[ $plugin_file ] );
             }
 
-            $release = $this->get_cached_release( $plugin_file, $config );
+            $release   = $this->get_cached_release( $plugin_file, $config );
+            $installed = $transient->checked[ $plugin_file ] ?? $this->get_installed_version( $plugin_file );
 
             if ( ! $release ) {
                 // Un'offerta http può essere rimasta nel transient salvato da una versione precedente.
                 if ( self::is_insecure_url( (string) ( $transient->response[ $plugin_file ]->package ?? '' ) ) ) {
                     unset( $transient->response[ $plugin_file ] );
                 }
+                // Forgejo non risponde: il plugin resta aggiornabile, l'interruttore degli auto-update non sparisce.
+                if ( ! self::is_insecure_url( $this->get_plugin_base_url( $config ) ) && ! isset( $transient->response[ $plugin_file ] ) ) {
+                    $this->add_no_update( $transient, $plugin_file, $this->build_entry( $plugin_file, $installed, '', '' ) );
+                }
                 continue;
             }
 
-            $installed = $transient->checked[ $plugin_file ] ?? '0.0.0';
-
-            if ( version_compare( $release['version'], $installed, '>' ) ) {
-                $transient->response[ $plugin_file ] = (object) [
-                    'slug'        => dirname( $plugin_file ),
-                    'plugin'      => $plugin_file,
-                    'new_version' => $release['version'],
-                    'url'         => $release['details_url'],
-                    'package'     => $release['download_url'],
-                    'icons'       => [ 'svg' => plugins_url( 'images/icon.svg', EG_FORGEJO_UPDATER_PATH . 'eg-forgejo-updater.php' ) ],
-                ];
+            // Tag e Version: diversi: dopo l'aggiornamento WordPress lo riproporrebbe, all'infinito.
+            if ( empty( $release['file_version'] ) && version_compare( $release['version'], $installed, '>' ) ) {
+                $transient->response[ $plugin_file ] = $this->build_entry( $plugin_file, $release['version'], $release['details_url'], $release['download_url'] );
+                if ( $this->is_own_entry( $transient->no_update[ $plugin_file ] ?? null ) ) {
+                    unset( $transient->no_update[ $plugin_file ] );
+                }
 
                 // Compatibilità dal readme.txt della release: WordPress avvisa e salta gli auto-update incompatibili.
                 foreach ( [ 'requires', 'requires_php' ] as $field ) {
@@ -191,10 +209,48 @@ class EG_Forgejo_Updater {
                 }
             } else {
                 unset( $transient->response[ $plugin_file ] );
+                $this->add_no_update( $transient, $plugin_file, $this->build_entry( $plugin_file, $installed, $release['details_url'], '' ) );
             }
         }
 
         return $transient;
+    }
+
+    /**
+     * Voce per il transient update_plugins, senza id: è l'id a distinguere quelle di WordPress.org.
+     */
+    private function build_entry( string $plugin_file, string $version, string $url, string $package ): object {
+        return (object) [
+            'slug'        => dirname( $plugin_file ),
+            'plugin'      => $plugin_file,
+            'new_version' => $version,
+            'url'         => $url,
+            'package'     => $package,
+            'icons'       => [ 'svg' => self::icon_url() ],
+        ];
+    }
+
+    private static function icon_url(): string {
+        return plugins_url( 'images/icon.svg', EG_FORGEJO_UPDATER_PATH . 'eg-forgejo-updater.php' );
+    }
+
+    private function is_own_entry( $item ): bool {
+        return is_object( $item ) && ! isset( $item->id ) && ( ( (array) ( $item->icons ?? [] ) )['svg'] ?? '' ) === self::icon_url();
+    }
+
+    /**
+     * WordPress mostra il link per gli aggiornamenti automatici solo ai plugin presenti in
+     * response o in no_update. Le voci di WordPress.org restano: servono a riconoscere
+     * i plugin della directory.
+     */
+    private function add_no_update( object $transient, string $plugin_file, object $entry ): void {
+        if ( ! $this->is_wporg_entry( $transient->no_update[ $plugin_file ] ?? null ) ) {
+            $transient->no_update[ $plugin_file ] = $entry;
+        }
+    }
+
+    private function get_installed_version( string $plugin_file ): string {
+        return (string) ( $this->get_all_plugins()[ $plugin_file ]['Version'] ?? '' );
     }
 
     /**
@@ -229,11 +285,14 @@ class EG_Forgejo_Updater {
                 $sections['changelog'] = '<p>' . esc_html__( 'No changelog available.', 'eg-forgejo-updater' ) . '</p>';
             }
 
+            // Con tag e Version: diversi l'aggiornamento non si propone, quindi nemmeno da qui.
+            $blocked = ! empty( $release['file_version'] );
+
             $info = [
                 'name'              => $config['name'] ?? dirname( $plugin_file ),
                 'slug'              => dirname( $plugin_file ),
-                'version'           => $release['version'],
-                'download_link'     => $release['download_url'],
+                'version'           => $blocked ? $this->get_installed_version( $plugin_file ) : $release['version'],
+                'download_link'     => $blocked ? '' : $release['download_url'],
                 'homepage'          => $release['details_url'],
                 'sections'          => $sections,
                 'author'            => $plugin_data['Author'] ?? '',
@@ -351,10 +410,31 @@ class EG_Forgejo_Updater {
      * filtro HTTP non si fanno altre richieste.
      */
     private function is_package_url( string $url ): bool {
-        if ( in_array( $url, self::$extra_packages, true ) ) {
-            return true;
-        }
+        return in_array( $url, self::$extra_packages, true ) || $this->is_managed_package( $url );
+    }
 
+    /**
+     * WordPress scarica i pacchetti solo da indirizzi pubblici. Un'istanza in rete privata
+     * è ammessa per l'indirizzo esatto del pacchetto di un plugin installato, che sta
+     * sull'istanza scritta nel suo header. Non per il form, che gli indirizzi privati
+     * li rifiuta, né per un eventuale redirect: WordPress lo controlla a parte.
+     */
+    public function allow_package_host( $external, $host, $url ) {
+        return $external || $this->is_managed_package( (string) $url );
+    }
+
+    /**
+     * Lo stesso per le porte diverse da 80, 443 e 8080 (es. https://git.example.com:8443).
+     */
+    public function allow_package_port( $ports, $host, $url ) {
+        $port = wp_parse_url( (string) $url, PHP_URL_PORT );
+        if ( $port && is_array( $ports ) && $this->is_package_url( (string) $url ) ) {
+            $ports[] = $port;
+        }
+        return $ports;
+    }
+
+    private function is_managed_package( string $url ): bool {
         foreach ( array_keys( $this->plugins ) as $plugin_file ) {
             $release = $this->request_cache[ $plugin_file ] ?? get_transient( self::TRANSIENT_PREFIX . md5( $plugin_file ) );
             if ( is_array( $release ) && ( $release['download_url'] ?? '' ) === $url ) {
@@ -540,6 +620,7 @@ class EG_Forgejo_Updater {
         foreach ( $plugins as $plugin_file => $config ) {
             delete_transient( self::TRANSIENT_PREFIX . md5( $plugin_file ) );
             delete_transient( self::WPORG_PREFIX . md5( $plugin_file ) );
+            EG_Forgejo_Updater_API::clear_down( (string) ( $config['base_url'] ?? '' ) );
         }
         delete_site_transient( 'update_plugins' );
     }
@@ -721,12 +802,13 @@ class EG_Forgejo_Updater {
         }
 
         $base_url    = $this->get_plugin_base_url( $config );
-        $branch      = $config['branch'] ?? 'main';
+        $branch      = (string) ( $config['branch'] ?? '' );
         $remote_file = $config['remote_file'] ?? basename( $plugin_file );
-        $release     = $this->api->get_latest_version( $base_url, $config['owner'], $config['repo'], $branch, $remote_file );
+        $release     = $this->api->get_latest_version( $base_url, $config['owner'], $config['repo'], $branch, $remote_file, $this->get_installed_version( $plugin_file ) );
 
         if ( $release ) {
-            set_transient( $key, $release, self::CACHE_TTL );
+            // Dati incompleti per un errore temporaneo: si rileggono tra 5 minuti, non tra 12 ore.
+            set_transient( $key, $release, empty( $release['incomplete'] ) ? self::CACHE_TTL : self::CACHE_ERROR_TTL );
         } else {
             // Negative caching: 5 minuti, evita hammering durante un outage Forgejo.
             // Memorizza l'HTTP status per distinguere 404 (config errata) da 5xx
@@ -752,21 +834,6 @@ class EG_Forgejo_Updater {
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
         }
         return get_plugins();
-    }
-
-    /**
-     * Valida un nome di branch contro una whitelist sicura.
-     * Rifiuta path traversal (../) e caratteri non ammessi nei nomi git.
-     */
-    private function sanitize_branch( string $branch ): string {
-        if (
-            $branch !== '' &&
-            preg_match( '/^[A-Za-z0-9._\-]+(?:\/[A-Za-z0-9._\-]+)*$/', $branch ) &&
-            strpos( $branch, '..' ) === false
-        ) {
-            return $branch;
-        }
-        return 'main';
     }
 
     private function get_forgejo_svg(): string {
